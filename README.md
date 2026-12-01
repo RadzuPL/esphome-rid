@@ -105,7 +105,9 @@ ESP-IDF 5.5 is used in CI. To test without a drone, see
 
 ## Releases
 
-Pushing a tag `vX.Y.Z` builds merged images for every target and publishes a
+Releases are automatic. The version lives in `sniffer/version.txt`. When a
+change to it is merged into `main`, CI builds merged images for every target,
+creates the tag `vX.Y.Z` and publishes a
 GitHub release with `esphome-rid-sniffer-<chip>[-<board>].bin`, the test beacon
 images `rid-test-beacon-<chip>.bin`, `manifest.json` (version, size, SHA-256) and
 notes on which file goes on which board. Download:
@@ -207,7 +209,9 @@ CI używa ESP-IDF 5.5. Test bez drona opisuje
 
 ### Release'y
 
-Wypchnięcie tagu `vX.Y.Z` buduje scalone obrazy dla każdego targetu i publikuje
+Release'y robią się same. Wersja jest w pliku `sniffer/version.txt`. Gdy zmiana
+tego pliku trafi do `main`, CI buduje scalone obrazy dla każdego targetu,
+tworzy tag `vX.Y.Z` i publikuje
 release na GitHubie z plikami `esphome-rid-sniffer-<chip>[-<board>].bin`, obrazami
 nadajnika testowego `rid-test-beacon-<chip>.bin`, plikiem `manifest.json` i opisem,
 który plik idzie na którą płytkę ([najnowszy release](https://github.com/RadzuPL/esphome-rid/releases/latest)).
