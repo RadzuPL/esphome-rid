@@ -31,7 +31,7 @@ One frame per line:
   no final XOR) of the `<json>` bytes, as 4 uppercase hex digits.
 - The receiver drops lines without a valid CRC. That also discards the ROM
   boot log the chip prints on UART0 after every reset.
-- Maximum line length: 512 bytes.
+- Maximum line length: 768 bytes.
 
 Every JSON object has `"t"` (type) and `"s"` (sequence number, uint32,
 wrapping, separate counter per direction). A gap in `s` means lost frames.
@@ -59,8 +59,8 @@ Check value: CRC of the ASCII string `123456789` is `29B1`.
 
 | Field | Meaning |
 |---|---|
-| `key` | Stable tracking key: transmitter MAC without colons |
-| `src` | `wifi_beacon`, `wifi_nan`, `ble_legacy`, `ble_lr` |
+| `key` | Tracking key: transmitter MAC without colons. BLE transmitters may rotate random addresses, so the same drone can show up under a new key |
+| `src` | `wifi_beacon`, `wifi_nan`, `ble_legacy` (BLE 4 legacy and BLE 5 extended on 1M PHY), `ble_lr` (BLE 5 Coded PHY) |
 | `id`, `id_type`, `ua_type` | From Basic ID message (ASTM F3411 enums) |
 | `lat`,`lon`,`alt_geo`,`alt_baro`,`h`,`h_ref` | Location/Vector message; `h` = height, `h_ref` 0 = takeoff, 1 = ground |
 | `spd`,`vspd`,`hdg`,`status` | Location/Vector message |

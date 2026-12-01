@@ -17,10 +17,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Protocol tests
         run: |
           cc -Wall -Wextra -Werror -Isniffer/main sniffer/test_host/test_proto.c sniffer/main/proto.c -o test_proto
           ./test_proto
+      - name: Parser round-trip tests (ASan + UBSan)
+        run: |
+          L=sniffer/components/opendroneid/opendroneid-core-c/libopendroneid
+          cc -g -Wall -Wextra -Werror -Wno-unused-parameter -Wno-format -fsanitize=address,undefined \
+            -Isniffer/main -I$L sniffer/test_host/test_parse.c sniffer/main/rid_parse.c \
+            $L/opendroneid.c $L/wifi.c -lm -o test_parse
+          ./test_parse
 
   build:
     runs-on: ubuntu-latest

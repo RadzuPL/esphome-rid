@@ -11,7 +11,7 @@ namespace esphome {
 namespace rid_bridge {
 
 static const char *const TAG = "rid_bridge";
-static const size_t MAX_LINE = 512;
+static const size_t MAX_LINE = 768;
 static const uint32_t ONLINE_TIMEOUT_MS = 30000;  // `stat` comes every 10 s
 
 uint16_t crc16_ccitt_false(const uint8_t *data, size_t len) {
@@ -54,12 +54,18 @@ void RidBridge::loop() {
   uint8_t c;
   while (this->available() && this->read_byte(&c)) {
     if (c == '\n') {
-      this->handle_line_(this->buf_);
+      if (!this->discard_)
+        this->handle_line_(this->buf_);
       this->buf_.clear();
+      this->discard_ = false;
+    } else if (this->discard_) {
+      continue;
     } else if (this->buf_.size() < MAX_LINE) {
       this->buf_.push_back(static_cast<char>(c));
     } else {
-      this->buf_.clear();  // overlong garbage (e.g. boot log without newline)
+      // Overlong line (e.g. boot log without newline): drop it up to the next '\n'.
+      this->buf_.clear();
+      this->discard_ = true;
       this->frames_bad_++;
     }
   }

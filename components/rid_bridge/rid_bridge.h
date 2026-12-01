@@ -40,6 +40,7 @@ class RidBridge : public Component, public uart::UARTDevice {
   void handle_line_(const std::string &line);
 
   std::string buf_;
+  bool discard_{false};
   uint32_t last_rx_ms_{0};
   uint32_t tx_seq_{0};
   uint32_t rx_seq_expected_{0};
