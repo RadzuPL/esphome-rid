@@ -82,6 +82,72 @@ Wire them now so the box does not need to be opened later.
 An S3 bridge with 8–16 MB flash has neither limit and can stage the image
 before touching the sniffer.
 
+## Board notes
+
+### Sniffer on a devkit: shared UART0
+
+On most devkits the sniffer's UART0 (S3: GPIO43 TX, GPIO44 RX) is also wired
+to the onboard USB-UART chip (CP2102, CH340, CH343). The bridge connects in
+parallel. With USB unplugged that chip is unpowered and usually stays out of
+the way. If the bridge sees no `hello`, the chip's TX output is loading the
+sniffer's RX line. Remove the series resistor between that TX output and
+GPIO44, or lift the pin.
+
+### ESP32-S3 camera boards as the sniffer
+
+An "ESP32-S3-CAM" board with an ESP32-S3-WROOM-1U-N16R8 module works as a
+sniffer. The firmware uses only the radio, UART0, EN and GPIO0. Unplug the
+camera ribbon and keep the camera for another project. The camera pins, the
+SD slot and the octal PSRAM (GPIO35-37) stay unused.
+
+| Bridge (ESP32-WROOM-32U) | S3-CAM sniffer |
+|---|---|
+| GPIO17 (TX) | GPIO44 (U0RXD) |
+| GPIO16 (RX) | GPIO43 (U0TXD) |
+| GPIO25 | EN (RST) |
+| GPIO26 | GPIO0 (BOOT) |
+| GND | GND |
+| 5V | 5V |
+
+If EN or GPIO0 is not on a header pin, solder a wire to the RST or BOOT
+button pad. The shared-UART0 note above applies here too.
+
+### An ESP32-S3-WROOM-1U on an ESP32-WROOM-32 devkit
+
+This is not an official drop-in. Both U modules measure 18.0 × 19.2 mm, but
+the WROOM-32E/UE has 38 pins plus the ground pad and the S3-WROOM-1/1U has 40
+plus the ground pad. The extra two are in the bottom row (10 pads vs. 12).
+Most pin functions differ. The positions a sniffer needs do line up, though,
+according to the pin tables in both datasheets (left column 1-14, right column
+from the bottom):
+
+| Position | WROOM-32E/UE | S3-WROOM-1/1U | |
+|---|---|---|---|
+| left 1, 2, 3 | GND, 3V3, EN | GND, 3V3, EN | same |
+| right 1 (bottom) | IO0 | IO0 | same |
+| right 10, 11 | RXD0, TXD0 | RXD0, TXD0 | same |
+| right 14 (top) | GND | GND | same |
+| center pad | GND | GND | same |
+| right 2, 3, 4 | IO4, IO16, IO17 | IO35, IO36, IO37 | **octal PSRAM on R8 modules, do not connect** |
+| left 13, 14 | IO14, IO12 | IO19, IO20 | native USB D-/D+ |
+
+So the devkit's power, USB-UART and auto-reset keep working with an S3
+module, and the bridge wiring from the table above stays the same. The header
+labels are wrong for every other pin. Treat the devkit as a carrier for power
+and UART only.
+
+Before you reflow anything:
+
+- Lay the S3 module on the bare footprint and check that the side pads line up
+  with a caliper or a magnifier. This check is based on the datasheet tables,
+  not on a tested board.
+- With centered bottom rows, the S3 pins IO46 ... IO48 land on the old pads,
+  and IO3 and IO45 hang free. The old bottom-left GND pad then ties IO46 to
+  ground. That is harmless: IO46 is pulled down by default, and download mode
+  needs it low.
+- The ground pad needs hot air or a hot plate. A soldering iron alone will
+  not do.
+
 ## Antennas
 
 - **Type:** a 2.4 GHz omni dipole, 3–5 dBi. High-gain omnis (8–9 dBi) squash
@@ -183,6 +249,70 @@ je już teraz, żeby później nie otwierać skrzynki.
 
 Bridge na S3 z flashem 8–16 MB nie ma żadnego z tych ograniczeń i może
 przechować obraz, zanim dotknie sniffera.
+
+### Uwagi o płytkach
+
+#### Sniffer na devkicie: wspólny UART0
+
+Na większości devkitów UART0 sniffera (S3: GPIO43 TX, GPIO44 RX) jest też
+podłączony do układu USB-UART na płytce (CP2102, CH340, CH343). Bridge wpina
+się równolegle. Po odłączeniu USB ten układ jest bez zasilania i zwykle nie
+przeszkadza. Jeśli bridge nie widzi `hello`, wyjście TX tego układu obciąża
+linię RX sniffera. Wylutuj rezystor szeregowy między tym wyjściem a GPIO44
+albo podnieś nóżkę.
+
+#### Płytki ESP32-S3 z kamerą jako sniffer
+
+Płytka „ESP32-S3-CAM” z modułem ESP32-S3-WROOM-1U-N16R8 nadaje się na
+sniffer. Firmware używa tylko radia, UART0, EN i GPIO0. Odepnij taśmę kamery
+i odłóż kamerę na inny projekt. Piny kamery, slot SD i PSRAM octal (GPIO35-37)
+zostają nieużywane.
+
+| Bridge (ESP32-WROOM-32U) | Sniffer S3-CAM |
+|---|---|
+| GPIO17 (TX) | GPIO44 (U0RXD) |
+| GPIO16 (RX) | GPIO43 (U0TXD) |
+| GPIO25 | EN (RST) |
+| GPIO26 | GPIO0 (BOOT) |
+| GND | GND |
+| 5V | 5V |
+
+Jeśli EN albo GPIO0 nie wychodzi na goldpin, przylutuj przewód do padu
+przycisku RST albo BOOT. Uwaga o wspólnym UART0 powyżej dotyczy też tej płytki.
+
+#### ESP32-S3-WROOM-1U na devkicie od ESP32-WROOM-32
+
+To nie jest oficjalny zamiennik. Oba moduły U mają 18,0 × 19,2 mm, ale
+WROOM-32E/UE ma 38 pinów plus pad masy, a S3-WROOM-1/1U ma 40 plus pad masy.
+Dwa dodatkowe są w dolnym rzędzie (10 padów zamiast 12). Większość funkcji
+pinów jest inna. Według tabel pinów z obu datasheetów pokrywają się jednak
+dokładnie te pozycje, których potrzebuje sniffer (lewa kolumna 1-14, prawa
+kolumna liczona od dołu):
+
+| Pozycja | WROOM-32E/UE | S3-WROOM-1/1U | |
+|---|---|---|---|
+| lewa 1, 2, 3 | GND, 3V3, EN | GND, 3V3, EN | to samo |
+| prawa 1 (dół) | IO0 | IO0 | to samo |
+| prawa 10, 11 | RXD0, TXD0 | RXD0, TXD0 | to samo |
+| prawa 14 (góra) | GND | GND | to samo |
+| pad środkowy | GND | GND | to samo |
+| prawa 2, 3, 4 | IO4, IO16, IO17 | IO35, IO36, IO37 | **PSRAM octal w modułach R8, nic nie podłączać** |
+| lewa 13, 14 | IO14, IO12 | IO19, IO20 | natywne USB D-/D+ |
+
+Zasilanie, USB-UART i auto-reset devkita działają więc dalej z modułem S3,
+a połączenia z bridge'em z tabeli powyżej się nie zmieniają. Opisy pozostałych
+goldpinów są błędne. Traktuj devkit wyłącznie jako nośnik zasilania i UART.
+
+Zanim cokolwiek przelutujesz:
+
+- Połóż moduł S3 na gołym footprincie i sprawdź suwmiarką albo pod lupą, czy
+  boczne pady się pokrywają. Ta analiza wynika z tabel w datasheetach, a nie
+  z przetestowanej płytki.
+- Przy wyśrodkowanych dolnych rzędach piny S3 od IO46 do IO48 trafiają na stare
+  pady, a IO3 i IO45 zostają w powietrzu. Stary dolny lewy pad GND zwiera wtedy
+  IO46 do masy. To nieszkodliwe: IO46 domyślnie jest ściągnięty w dół, a tryb
+  download i tak wymaga stanu niskiego.
+- Pad masy wymaga hot aira albo płyty grzewczej. Sama lutownica nie wystarczy.
 
 ### Anteny
 
