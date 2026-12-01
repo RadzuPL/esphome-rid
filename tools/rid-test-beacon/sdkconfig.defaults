@@ -14,3 +14,7 @@ CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
 # No pairing needed; also avoids a NimBLE link error on classic ESP32 when
 # only the broadcaster role is enabled
 CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
+
+# Wi-Fi + NimBLE + ext adv is 1.05 MB on C6: too big for the default 1 MB app partition
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
