@@ -4,9 +4,13 @@
 # Pins:
 #   GPIO5 (UART1 TX) -> sniffer U0RXD
 #   GPIO6 (UART1 RX) <- sniffer U0TXD
+#   GPIO7            -> sniffer EN    (sniffer updater)
+#   GPIO8            -> sniffer BOOT  (GPIO0 on S3, GPIO9 on C6; sniffer updater)
 substitutions:
   uart_tx: GPIO5
   uart_rx: GPIO6
+  sniffer_en: GPIO7
+  sniffer_boot: GPIO8
 
 esp32:
   board: esp32-s3-devkitc-1

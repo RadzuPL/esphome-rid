@@ -1,7 +1,6 @@
 # Shared part of the esphome-rid bridge config. Board files
 # (esphome-rid-esp32.yaml, esphome-rid-s3.yaml) include this and add the
-# chip and the UART pins. EN/BOOT pins for the sniffer updater are only
-# documented there for now; the updater does not exist yet.
+# chip, the UART pins and the EN/BOOT pins the sniffer updater drives.
 esphome:
   name: esphome-rid
   friendly_name: Drone Remote ID
@@ -56,6 +55,19 @@ rid_bridge:
         event: esphome.rid_lost
         data:
           key: !lambda "return x;"
+
+# Downloads sniffer images from GitHub releases. GitHub redirects to a long
+# URL, so the header buffer must be larger than the default.
+http_request:
+  verify_ssl: true
+  buffer_size_rx: 2048
+  timeout: 10s
+
+update:
+  - platform: rid_bridge
+    name: Sniffer firmware update
+    en_pin: ${sniffer_en}
+    boot_pin: ${sniffer_boot}
 
 sensor:
   - platform: wifi_signal

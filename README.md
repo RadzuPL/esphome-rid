@@ -15,7 +15,8 @@ Passive drone detector for Home Assistant based on **Direct Remote ID**
 > Status: **early development.** The sniffer receives and decodes Wi-Fi beacon,
 > Wi-Fi NAN and BLE (legacy, extended, Coded PHY) Remote ID and reports it over
 > UART; decoding is unit-tested on the host, but not yet field-tested with a
-> real drone. The sniffer updater in the bridge is work in progress.
+> real drone. The sniffer updater in the bridge
+> (Home Assistant update entity) is new and not yet tested on hardware.
 
 ## Architecture
 
@@ -89,6 +90,32 @@ Each `esphome.rid_drone` event carries the drone's JSON (see
 [docs/protocol.md](docs/protocol.md)); use `{{ trigger.event.data.payload | from_json }}`
 in automations.
 
+### Sniffer updates from Home Assistant
+
+Wire the bridge to the sniffer's EN and BOOT pins
+([docs/hardware.md](docs/hardware.md)) and add:
+
+```yaml
+http_request:
+  verify_ssl: true
+  buffer_size_rx: 2048   # GitHub's download redirect has a long header
+  timeout: 10s
+
+update:
+  - platform: rid_bridge
+    name: Sniffer firmware update
+    en_pin: GPIO25
+    boot_pin: GPIO26
+    # source: manifest URL, default: latest release of RadzuPL/esphome-rid
+    # flash_baud_rate: 460800
+    # sniffer_chip: esp32s3    # only to recover a sniffer that never says hello
+    # sniffer_board: generic
+```
+
+Home Assistant then shows an update entity. *Install* downloads the image,
+checks it against the release manifest, flashes it through the ROM bootloader
+and verifies it; details in [docs/protocol.md](docs/protocol.md#firmware-update).
+
 ## Building the sniffer
 
 ```sh
@@ -142,7 +169,8 @@ Pasywny detektor dronów dla Home Assistant oparty na **Direct Remote ID**
 > Stan: **wczesny etap.** Sniffer odbiera i dekoduje Remote ID z Wi-Fi beacon,
 > Wi-Fi NAN i BLE (legacy, extended, Coded PHY) i wysyła je po UART. Dekodowanie
 > jest pokryte testami na hoście, ale nie było jeszcze testowane w terenie
-> z prawdziwym dronem. Updater sniffera w bridge'u jest w trakcie pisania.
+> z prawdziwym dronem. Updater sniffera w bridge'u (encja
+> aktualizacji w Home Assistant) jest nowy i jeszcze nie testowany na sprzęcie.
 
 ### Architektura
 
@@ -192,6 +220,15 @@ Konfiguracja YAML jest taka sama jak w wersji angielskiej powyżej. Każde
 zdarzenie `esphome.rid_drone` zawiera JSON drona (patrz
 [docs/protocol.md](docs/protocol.md#wersja-polska)); w automatyzacjach użyj
 `{{ trigger.event.data.payload | from_json }}`.
+
+#### Aktualizacja sniffera z Home Assistant
+
+Połącz bridge z pinami EN i BOOT sniffera
+([docs/hardware.md](docs/hardware.md#wersja-polska)) i dodaj bloki
+`http_request` oraz `update` z wersji angielskiej powyżej. Home Assistant
+pokaże encję aktualizacji. *Zainstaluj* pobiera obraz, sprawdza go
+z manifestem release'u, wgrywa przez bootloader ROM i weryfikuje; szczegóły
+w [docs/protocol.md](docs/protocol.md#aktualizacja-firmwareu).
 
 ### Budowanie sniffera
 

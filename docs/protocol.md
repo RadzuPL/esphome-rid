@@ -42,7 +42,7 @@ Check value: CRC of the ASCII string `123456789` is `29B1`.
 
 ## Sniffer → bridge
 
-### `hello`: once after boot
+### `hello`: after boot and on `info`
 
 ```json
 {"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","board":"generic","reset":"poweron"}
@@ -105,6 +105,7 @@ but `rx` does not, nothing nearby sends Remote ID that the sniffer can decode.
 | Frame | Effect |
 |---|---|
 | `{"t":"ping","s":n}` | Sniffer answers `{"t":"pong","s":m}` |
+| `{"t":"info","s":n}` | Sniffer sends `hello` again (a bridge that restarted later learns fw, chip and board) |
 | `{"t":"reboot","s":n}` | Software restart |
 | `{"t":"cfg","s":n, ...}` | Runtime config (reserved for: channel plan, RSSI floor, enabled transports) |
 
@@ -112,22 +113,28 @@ Unknown types are ignored.
 
 ## Firmware update
 
-The sniffer has no OTA code. The bridge updates it through the ROM bootloader:
+The sniffer has no OTA code. The bridge updates it through the ROM bootloader
+(`update` platform of `rid_bridge`, see the README):
 
-1. Bridge downloads `manifest.json` from the latest GitHub release.
-2. User confirms the update in Home Assistant.
-3. Bridge holds BOOT low, pulses EN, and talks to the ROM loader
-   (esp-serial-flasher).
-4. The merged image for the sniffer's `chip` and `board`
-   (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`) is streamed
-   from the release URL straight into flash. Before erasing anything, the
-   bridge checks the SHA-256 against the manifest: a bridge with enough flash
-   stages the image first, a 4 MB bridge downloads it twice (hash pass, then
-   flash pass). The ROM loader verifies each written block with MD5. See
-   [hardware.md](hardware.md#limits-of-a-classic-esp32-bridge-for-the-sniffer-updater).
-5. Bridge releases BOOT, pulses EN and waits for `hello` with the new `fw`.
+1. Every 6 h, and on demand, the bridge reads `manifest.json` of the latest
+   GitHub release and picks the image for the sniffer's `chip` and `board`
+   (from `hello`). Home Assistant shows an update entity.
+2. The user presses *Install*. Nothing happens on its own.
+3. **First download:** the image is streamed and hashed. If the SHA-256 or
+   size does not match the manifest, the update stops before the sniffer is
+   touched.
+4. The bridge holds BOOT low, pulses EN and syncs with the ROM loader. It
+   checks the chip ID against the image (`GET_SECURITY_INFO`), switches to
+   460800 baud, erases and **downloads a second time**, writing 1 KB blocks
+   (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`).
+5. The ROM's MD5 of the written region must equal the MD5 of the bytes sent.
+6. The bridge releases BOOT, pulses EN and asks for `hello`; the entity shows
+   the new version.
 
-A failed transfer leaves the ROM loader reachable; just retry.
+A 4 MB bridge cannot stage a 0.85 MB image next to two ESPHome OTA slots,
+hence the two downloads. A failed transfer leaves the ROM loader intact: press
+*Install* again. A sniffer whose version is unknown (no `hello`) is always
+offered the update, which is the recovery path for a sniffer that stays silent.
 
 ### `manifest.json`
 
@@ -197,7 +204,7 @@ Wartość kontrolna: CRC napisu ASCII `123456789` to `29B1`.
 
 ### Sniffer → bridge
 
-#### `hello`: raz po starcie
+#### `hello`: po starcie i na `info`
 
 ```json
 {"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","board":"generic","reset":"poweron"}
@@ -249,6 +256,7 @@ nie, w pobliżu nikt nie nadaje Remote ID, które sniffer potrafi zdekodować.
 | Ramka | Działanie |
 |---|---|
 | `{"t":"ping","s":n}` | Sniffer odpowiada `{"t":"pong","s":m}` |
+| `{"t":"info","s":n}` | Sniffer wysyła ponownie `hello` (bridge zrestartowany później poznaje fw, chip i płytkę) |
 | `{"t":"reboot","s":n}` | Programowy restart |
 | `{"t":"cfg","s":n, ...}` | Konfiguracja w locie (zarezerwowane: plan kanałów, próg RSSI, włączone transporty) |
 
@@ -256,23 +264,31 @@ Nieznane typy są ignorowane.
 
 ### Aktualizacja firmware'u
 
-Sniffer nie ma kodu OTA. Bridge aktualizuje go przez bootloader ROM:
+Sniffer nie ma kodu OTA. Bridge aktualizuje go przez bootloader ROM
+(platforma `update` komponentu `rid_bridge`, opis w README):
 
-1. Bridge pobiera `manifest.json` z najnowszego release'u na GitHubie.
-2. Użytkownik zatwierdza aktualizację w Home Assistant.
-3. Bridge trzyma BOOT w stanie niskim, podaje impuls na EN i rozmawia z
-   bootloaderem ROM (esp-serial-flasher).
-4. Scalony obraz dla `chip` i `board` sniffera
-   (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`) idzie
-   strumieniem prosto z adresu release'u do pamięci flash. Zanim cokolwiek
-   skasuje, bridge sprawdza SHA-256 z manifestem: bridge z większym flashem
-   najpierw zapisuje obraz u siebie, bridge z 4 MB pobiera go dwa razy
-   (przebieg z hashem, potem przebieg z wgrywaniem). Bootloader ROM sprawdza
-   każdy zapisany blok sumą MD5. Szczegóły w
-   [hardware.md](hardware.md#ograniczenia-klasycznego-esp32-dla-updatera-sniffera).
-5. Bridge zwalnia BOOT, podaje impuls na EN i czeka na `hello` z nowym `fw`.
+1. Co 6 h i na żądanie bridge czyta `manifest.json` najnowszego release'u na
+   GitHubie i wybiera obraz dla `chip` i `board` sniffera (z `hello`). Home
+   Assistant pokazuje encję aktualizacji.
+2. Użytkownik naciska *Zainstaluj*. Samo nic się nie dzieje.
+3. **Pierwsze pobranie:** obraz idzie strumieniem przez SHA-256. Jeśli hash
+   albo rozmiar nie zgadza się z manifestem, aktualizacja kończy się, zanim
+   sniffer zostanie dotknięty.
+4. Bridge trzyma BOOT nisko, podaje impuls na EN i synchronizuje się
+   z bootloaderem ROM. Sprawdza ID układu względem obrazu
+   (`GET_SECURITY_INFO`), przechodzi na 460800 bodów, kasuje flash i **pobiera
+   obraz drugi raz**, zapisując bloki po 1 KB
+   (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`).
+5. MD5 zapisanego obszaru policzone przez ROM musi się zgadzać z MD5
+   wysłanych bajtów.
+6. Bridge zwalnia BOOT, podaje impuls na EN i prosi o `hello`; encja pokazuje
+   nową wersję.
 
-Nieudany transfer zostawia bootloader ROM dostępny; wystarczy ponowić.
+Bridge z 4 MB flasha nie zmieści obrazu 0,85 MB obok dwóch slotów OTA
+ESPHome, stąd dwa pobrania. Nieudany transfer zostawia bootloader ROM
+nietknięty: wystarczy ponownie nacisnąć *Zainstaluj*. Sniffer o nieznanej
+wersji (bez `hello`) zawsze dostaje propozycję aktualizacji, to droga ratunku
+dla sniffera, który milczy.
 
 #### `manifest.json`
 

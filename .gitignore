@@ -17,3 +17,5 @@ example/secrets.yaml
 
 # Release staging
 dist/
+__pycache__/
+*.pyc

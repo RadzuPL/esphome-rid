@@ -4,14 +4,16 @@
 # Pins:
 #   GPIO17 (UART2 TX) -> sniffer U0RXD
 #   GPIO16 (UART2 RX) <- sniffer U0TXD
-#   GPIO25            -> sniffer EN    (reserved for the sniffer updater)
-#   GPIO26            -> sniffer BOOT  (GPIO0 on S3, GPIO9 on C6; reserved)
+#   GPIO25            -> sniffer EN    (sniffer updater)
+#   GPIO26            -> sniffer BOOT  (GPIO0 on S3, GPIO9 on C6; sniffer updater)
 # UART0 stays on the USB bridge for logs and first flashing. Avoid strapping
 # pins (0, 2, 5, 12, 15) and input-only pins (34-39) for the sniffer lines.
 # GPIO16/17 are free on WROOM modules; on WROVER they belong to PSRAM.
 substitutions:
   uart_tx: GPIO17
   uart_rx: GPIO16
+  sniffer_en: GPIO25
+  sniffer_boot: GPIO26
 
 esp32:
   board: esp32dev

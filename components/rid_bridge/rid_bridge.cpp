@@ -13,6 +13,7 @@ namespace rid_bridge {
 static const char *const TAG = "rid_bridge";
 static const size_t MAX_LINE = 768;
 static const uint32_t ONLINE_TIMEOUT_MS = 30000;  // `stat` comes every 10 s
+static const uint32_t INFO_RETRY_MS = 30000;     // ask for `hello` again while the version is unknown
 
 uint16_t crc16_ccitt_false(const uint8_t *data, size_t len) {
   uint16_t crc = 0xFFFF;
@@ -51,6 +52,14 @@ void RidBridge::setup() {
 }
 
 void RidBridge::loop() {
+  if (this->paused_.load())
+    return;  // the updater owns the UART
+  // A bridge that restarted after the sniffer never saw its boot `hello`: ask for it.
+  if (this->fw_.empty() && this->last_rx_ms_ != 0 &&
+      (this->last_info_ms_ == 0 || millis() - this->last_info_ms_ > INFO_RETRY_MS)) {
+    this->last_info_ms_ = millis();
+    this->send_command("info");
+  }
   uint8_t c;
   while (this->available() && this->read_byte(&c)) {
     if (c == '\n') {
@@ -95,10 +104,14 @@ void RidBridge::handle_line_(const std::string &line) {
 
   if (strcmp(type, "hello") == 0) {
     this->rx_seq_valid_ = false;  // sniffer restarted
-    const char *fw = doc["fw"] | "?";
-    ESP_LOGI(TAG, "Sniffer up: fw %s, chip %s, reset %s", fw, doc["chip"] | "?", doc["reset"] | "?");
+    this->fw_ = doc["fw"] | "";
+    this->chip_ = doc["chip"] | "";
+    this->board_ = doc["board"] | "generic";
+    ESP_LOGI(TAG, "Sniffer: fw %s, chip %s, board %s, reset %s", this->fw_.c_str(), this->chip_.c_str(),
+             this->board_.c_str(), doc["reset"] | "?");
     if (this->version_ != nullptr)
-      this->version_->publish_state(fw);
+      this->version_->publish_state(this->fw_);
+    this->hello_cb_.call();
   }
   if (this->rx_seq_valid_ && seq != this->rx_seq_expected_)
     this->frames_lost_ += seq - this->rx_seq_expected_;

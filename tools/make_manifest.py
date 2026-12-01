@@ -5,7 +5,8 @@
 Usage: make_manifest.py <version> <out.json> <file.bin>...
 File names must look like esphome-rid-sniffer-<chip>-v<version>.bin (board
 "generic") or esphome-rid-sniffer-<chip>-<board>-v<version>.bin for
-board-specific builds, with the same version as the first argument.
+board-specific builds. <version> may be given as "0.1.2" or "v0.1.2"; the
+file names always carry it with the "v" ("-v0.1.2.bin").
 """
 import hashlib
 import json
