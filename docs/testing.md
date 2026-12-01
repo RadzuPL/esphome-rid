@@ -79,10 +79,10 @@ before you flash again, because only one program can hold the port.
 **Flashing from the command line (alternative).**
 
 ```sh
-gh release download -R RadzuPL/esphome-rid -p "esphome-rid-sniffer-esp32s3.bin" -p "rid-test-beacon-esp32c3.bin"
+gh release download -R RadzuPL/esphome-rid -p "esphome-rid-sniffer-esp32s3-v*.bin" -p "rid-test-beacon-esp32c3-v*.bin"
 pip install esptool
 python -m esptool --chip esp32s3 -p <port> erase_flash
-python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
+python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3-v<version>.bin
 ```
 
 `python -m esptool` with `erase_flash` / `write_flash` works on esptool 4.x
@@ -304,10 +304,10 @@ wgrywaniem rozłącz konsolę, bo port może trzymać tylko jeden program.
 **Wgrywanie z linii poleceń (alternatywa).**
 
 ```sh
-gh release download -R RadzuPL/esphome-rid -p "esphome-rid-sniffer-esp32s3.bin" -p "rid-test-beacon-esp32c3.bin"
+gh release download -R RadzuPL/esphome-rid -p "esphome-rid-sniffer-esp32s3-v*.bin" -p "rid-test-beacon-esp32c3-v*.bin"
 pip install esptool
 python -m esptool --chip esp32s3 -p <port> erase_flash
-python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
+python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3-v<version>.bin
 ```
 
 `python -m esptool` z `erase_flash` / `write_flash` działa w esptool 4.x
