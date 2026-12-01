@@ -25,7 +25,9 @@ jobs:
           python-version: "3.12"
       - run: pip install esphome
       - name: Dummy secrets
-        run: cp example/secrets.example.yaml example/secrets.yaml
+        run: |
+          sed "s|^api_key:.*|api_key: \"$(openssl rand -base64 32)\"|" \
+            example/secrets.example.yaml > example/secrets.yaml
       - uses: actions/cache@v4
         with:
           path: ~/.platformio
