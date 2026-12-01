@@ -28,6 +28,58 @@ Android, Wi-Fi NAN and BLE Long Range work only if the phone's chipset supports
 them (the OSM app shows this), and Android throttles Wi-Fi scans, so beacon
 updates on the phone arrive every few seconds at best.
 
+## 0. Flashing order with both boards on the desk
+
+Order: **test beacon → sniffer → bridge.** Each step has its own check, so a
+fault shows up where it starts.
+
+**Wiring while flashing.** Keep both boards on their own USB cables and never
+connect the `5V` line ([hardware.md](hardware.md#wiring-between-the-boards),
+line 4). Leave GND connected. A board without power must not have signal wires
+to a powered one: its pins clamp the lines through their protection diodes and
+can hold the other board in reset. Disconnect line 1 (bridge TX → sniffer RX)
+whenever you flash or monitor the sniffer through its USB-UART (`COM`/`UART`)
+port, because two outputs then drive the same pin.
+
+**Images without ESP-IDF.** Every push to `main` builds merged images. Download
+them from GitHub → Actions → *sniffer* → the latest run on `main` →
+*Artifacts*, or with `gh`:
+
+```sh
+gh run list -R RadzuPL/esphome-rid -w sniffer -b main -L 1
+gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
+```
+
+The images are merged (bootloader, partition table, app), so they always go to
+offset **0x0**. On a board that ran other firmware before, erase first:
+
+```sh
+pip install esptool
+esptool --chip esp32s3 -p <port> erase-flash
+esptool --chip esp32s3 -p <port> write-flash 0x0 esphome-rid-sniffer-esp32s3.bin
+```
+
+With esptool 4.x the commands are `esptool.py`, `erase_flash` and `write_flash`.
+The CI beacon image uses the default position 0/0. Build it locally (step 1) if
+you want the circle near you.
+
+**Download mode by hand.** Use this if esptool says `No serial data received`
+or `Failed to connect`: hold **BOOT**, press and release **RST**, then release
+**BOOT**. After flashing over native USB, press **RST** once more, because the
+chip may stay in download mode.
+
+**Bridge.** The repository is private for now, so ESPHome cannot fetch
+`github://RadzuPL/esphome-rid`. Copy `components/rid_bridge` into
+`/config/esphome/components/rid_bridge` on Home Assistant and use
+`source: {type: local, path: components}`. The first flash of the bridge goes
+over USB: in the ESPHome dashboard use *Install → Plug into this computer*, or
+use *Manual download* and write the factory image with esptool at 0x0. Later
+updates go over the air.
+
+The bridge publishes the sniffer's firmware version from `hello`, which the
+sniffer sends only at boot. If *Sniffer firmware* stays unknown, press **RST**
+on the sniffer once the bridge is online.
+
 ## 1. Flash the test beacon
 
 ```sh
@@ -167,6 +219,59 @@ Ograniczenia telefonów: iOS odbiera tylko Remote ID po Bluetooth. Na Androidzie
 Wi-Fi NAN i BLE Long Range działają tylko wtedy, gdy obsługuje je chipset
 telefonu (aplikacja OSM to pokazuje), a Android ogranicza skanowanie Wi-Fi, więc
 aktualizacje beaconów przychodzą na telefon w najlepszym razie co kilka sekund.
+
+## 0. Kolejność wgrywania, gdy obie płytki leżą na biurku
+
+Kolejność: **nadajnik testowy → sniffer → bridge.** Każdy krok ma własne
+sprawdzenie, więc usterka wychodzi tam, gdzie powstaje.
+
+**Połączenia na czas wgrywania.** Każda płytka na własnym kablu USB. Linii
+`5V` nie łącz nigdy ([hardware.md](hardware.md#połączenia-między-płytkami),
+linia 4). GND zostaw podłączone. Płytka bez zasilania nie może mieć przewodów
+sygnałowych do zasilonej: jej piny obcinają linie przez diody zabezpieczające
+i mogą trzymać drugą płytkę w resecie. Odepnij linię 1 (TX bridge'a → RX
+sniffera) za każdym razem, gdy wgrywasz albo podglądasz sniffer przez jego port
+USB-UART (`COM`/`UART`), bo wtedy dwa wyjścia sterują tym samym pinem.
+
+**Obrazy bez ESP-IDF.** Każdy push do `main` buduje scalone obrazy. Pobierzesz
+je z GitHub → Actions → *sniffer* → ostatni przebieg na `main` → *Artifacts*
+albo przez `gh`:
+
+```sh
+gh run list -R RadzuPL/esphome-rid -w sniffer -b main -L 1
+gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
+```
+
+Obrazy są scalone (bootloader, tablica partycji, aplikacja), więc zawsze idą
+pod offset **0x0**. Na płytce, która miała wcześniej inny firmware, najpierw
+wyczyść flash:
+
+```sh
+pip install esptool
+esptool --chip esp32s3 -p <port> erase-flash
+esptool --chip esp32s3 -p <port> write-flash 0x0 esphome-rid-sniffer-esp32s3.bin
+```
+
+W esptool 4.x komendy to `esptool.py`, `erase_flash` i `write_flash`. Obraz
+nadajnika z CI ma domyślną pozycję 0/0. Jeśli chcesz, żeby kółko latało koło
+Ciebie, zbuduj go lokalnie (krok 1).
+
+**Ręczne wejście w tryb download.** Użyj, gdy esptool zgłasza
+`No serial data received` albo `Failed to connect`: trzymaj **BOOT**, naciśnij
+i puść **RST**, potem puść **BOOT**. Po wgraniu przez natywne USB naciśnij
+jeszcze raz **RST**, bo układ potrafi zostać w trybie download.
+
+**Bridge.** Repo jest na razie prywatne, więc ESPHome nie pobierze
+`github://RadzuPL/esphome-rid`. Skopiuj `components/rid_bridge` do
+`/config/esphome/components/rid_bridge` w Home Assistant i użyj
+`source: {type: local, path: components}`. Pierwsze wgranie bridge'a idzie
+przez USB: w panelu ESPHome *Install → Plug into this computer* albo
+*Manual download* i obraz factory przez esptool pod 0x0. Kolejne aktualizacje
+idą po Wi-Fi.
+
+Bridge publikuje wersję firmware'u sniffera z `hello`, a sniffer wysyła je
+tylko przy starcie. Jeśli *Sniffer firmware* zostaje nieznane, naciśnij **RST**
+na snifferze, gdy bridge jest już online.
 
 ## 1. Wgranie nadajnika testowego
 
