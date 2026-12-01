@@ -38,7 +38,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [esp32s3, esp32c6]
+        include:
+          - { target: esp32s3, image: esp32s3, defaults: "sdkconfig.defaults" }
+          - { target: esp32c6, image: esp32c6, defaults: "sdkconfig.defaults" }
+          # Seeed XIAO ESP32-C6 with the RF switch set to the U.FL connector
+          - { target: esp32c6, image: esp32c6-xiao, defaults: "sdkconfig.defaults;sdkconfig.xiao_esp32c6" }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,14 +57,14 @@ jobs:
           target: ${{ matrix.target }}
           path: sniffer
           command: >-
-            idf.py build &&
+            idf.py -D SDKCONFIG_DEFAULTS="${{ matrix.defaults }}" build &&
             cd build &&
             python -m esptool --chip ${{ matrix.target }} merge_bin
-            -o ../esphome-rid-sniffer-${{ matrix.target }}.bin @flash_args
+            -o ../esphome-rid-sniffer-${{ matrix.image }}.bin @flash_args
       - uses: actions/upload-artifact@v4
         with:
-          name: sniffer-${{ matrix.target }}
-          path: sniffer/esphome-rid-sniffer-${{ matrix.target }}.bin
+          name: sniffer-${{ matrix.image }}
+          path: sniffer/esphome-rid-sniffer-${{ matrix.image }}.bin
           if-no-files-found: error
 
   test-beacon:

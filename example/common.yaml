@@ -1,13 +1,9 @@
-# esphome-rid bridge: S3 supermini on Wi-Fi, sniffer on UART.
-# Pins are placeholders until the hardware is fixed.
+# Shared part of the esphome-rid bridge config. Board files
+# (esphome-rid-esp32.yaml, esphome-rid-s3.yaml) include this and add the
+# chip, the UART pins and the sniffer control pins.
 esphome:
   name: esphome-rid
   friendly_name: Drone Remote ID
-
-esp32:
-  board: esp32-s3-devkitc-1
-  framework:
-    type: esp-idf
 
 external_components:
   # Users: source: github://RadzuPL/esphome-rid
@@ -28,11 +24,15 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  # Roof installs are usually at the edge of coverage. Full power and no
+  # modem sleep cost a little current and buy a more stable link.
+  output_power: 20dB
+  power_save_mode: none
 
 uart:
   id: sniffer_uart
-  tx_pin: GPIO5   # -> sniffer U0RXD
-  rx_pin: GPIO6   # <- sniffer U0TXD
+  tx_pin: ${uart_tx}   # -> sniffer U0RXD
+  rx_pin: ${uart_rx}   # <- sniffer U0TXD
   baud_rate: 115200
   rx_buffer_size: 2048
 

@@ -24,7 +24,7 @@ Passive drone detector for Home Assistant based on **Direct Remote ID**
      │
  ┌───┴──────────────┐  UART0 TX/RX   ┌──────────────────┐   Wi-Fi   ┌────────────────┐
  │ sniffer          │◄──────────────►│ bridge (ESPHome) │◄─────────►│ Home Assistant │
- │ ESP32-S3 / C6    │◄── EN, BOOT ───│ ESP32-S3         │           └────────────────┘
+ │ ESP32-S3 / C6    │◄── EN, BOOT ───│ ESP32 / S3       │           └────────────────┘
  │ ESP-IDF firmware │                │ rid_bridge       │── HTTPS ──► GitHub releases
  └──────────────────┘                └──────────────────┘            (sniffer images)
 ```
@@ -37,6 +37,10 @@ Why the ROM bootloader for updates: the sniffer needs no Wi-Fi credentials and
 no OTA code, and a broken sniffer firmware can always be reflashed without
 opening the box.
 
+Hardware: the sniffer needs an external antenna connector (ESP32-S3-WROOM-1U or
+Seeed XIAO ESP32-C6). The bridge runs fine on a classic ESP32-WROOM-32U. Details,
+wiring and antenna advice are in [docs/hardware.md](docs/hardware.md).
+
 ## Repository layout
 
 | Path | What |
@@ -45,7 +49,8 @@ opening the box.
 | `sniffer/components/opendroneid/` | Wrapper around [opendroneid-core-c](https://github.com/opendroneid/opendroneid-core-c) (git submodule) |
 | `sniffer/test_host/` | Host-side unit tests |
 | `components/rid_bridge/` | ESPHome external component for the bridge |
-| `example/` | Example ESPHome configuration |
+| `example/` | Example ESPHome configs (`esphome-rid-esp32.yaml`, `esphome-rid-s3.yaml`) |
+| `docs/hardware.md` | Board choice, wiring and antennas |
 | `docs/protocol.md` | UART protocol and release manifest |
 | `docs/testing.md` | Bench test with a fake drone and a phone app |
 | `tools/rid-test-beacon/` | Fake drone transmitter for bench tests (any ESP32) |
@@ -60,8 +65,8 @@ external_components:
 
 uart:
   id: sniffer_uart
-  tx_pin: GPIO5
-  rx_pin: GPIO6
+  tx_pin: GPIO17   # classic ESP32, see docs/hardware.md
+  rx_pin: GPIO16
   baud_rate: 115200
 
 rid_bridge:
@@ -90,6 +95,8 @@ git clone --recursive https://github.com/RadzuPL/esphome-rid
 cd esphome-rid/sniffer
 idf.py set-target esp32s3   # or esp32c6
 idf.py build flash
+# Seeed XIAO ESP32-C6 with an external antenna:
+# idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.xiao_esp32c6" set-target esp32c6 build flash
 ```
 
 ESP-IDF 5.5 is used in CI. To test without a drone, see
@@ -98,7 +105,7 @@ ESP-IDF 5.5 is used in CI. To test without a drone, see
 ## Releases
 
 Pushing a tag `vX.Y.Z` builds merged images for every target and publishes a
-GitHub release with `esphome-rid-sniffer-<chip>.bin` and `manifest.json`
+GitHub release with `esphome-rid-sniffer-<chip>[-<board>].bin` and `manifest.json`
 (version, size, SHA-256). The bridge reads `releases/latest/download/manifest.json`.
 
 ## Legal
@@ -139,7 +146,7 @@ Pasywny detektor dronów dla Home Assistant oparty na **Direct Remote ID**
      │
  ┌───┴──────────────┐  UART0 TX/RX   ┌──────────────────┐   Wi-Fi   ┌────────────────┐
  │ sniffer          │◄──────────────►│ bridge (ESPHome) │◄─────────►│ Home Assistant │
- │ ESP32-S3 / C6    │◄── EN, BOOT ───│ ESP32-S3         │           └────────────────┘
+ │ ESP32-S3 / C6    │◄── EN, BOOT ───│ ESP32 / S3       │           └────────────────┘
  │ firmware ESP-IDF │                │ rid_bridge       │── HTTPS ──► release'y GitHub
  └──────────────────┘                └──────────────────┘            (obrazy sniffera)
 ```
@@ -152,6 +159,11 @@ Dlaczego aktualizacja przez bootloader ROM: sniffer nie potrzebuje hasła do
 Wi-Fi ani kodu OTA, a zepsuty firmware sniffera zawsze da się wgrać od nowa
 bez otwierania skrzynki.
 
+Sprzęt: sniffer potrzebuje złącza zewnętrznej anteny (ESP32-S3-WROOM-1U albo
+Seeed XIAO ESP32-C6). Bridge spokojnie działa na klasycznym ESP32-WROOM-32U.
+Szczegóły, połączenia i porady antenowe są w
+[docs/hardware.md](docs/hardware.md#wersja-polska).
+
 ### Struktura repozytorium
 
 | Ścieżka | Co to jest |
@@ -160,7 +172,8 @@ bez otwierania skrzynki.
 | `sniffer/components/opendroneid/` | Nakładka na [opendroneid-core-c](https://github.com/opendroneid/opendroneid-core-c) (submoduł git) |
 | `sniffer/test_host/` | Testy jednostkowe uruchamiane na hoście |
 | `components/rid_bridge/` | Zewnętrzny komponent ESPHome dla bridge'a |
-| `example/` | Przykładowa konfiguracja ESPHome |
+| `example/` | Przykładowe konfiguracje ESPHome (`esphome-rid-esp32.yaml`, `esphome-rid-s3.yaml`) |
+| `docs/hardware.md` | Dobór płytek, połączenia i anteny |
 | `docs/protocol.md` | Protokół UART i manifest release'ów |
 | `docs/testing.md` | Test na biurku z fałszywym dronem i aplikacją na telefon |
 | `tools/rid-test-beacon/` | Nadajnik fałszywego drona do testów (dowolne ESP32) |
@@ -181,6 +194,8 @@ git clone --recursive https://github.com/RadzuPL/esphome-rid
 cd esphome-rid/sniffer
 idf.py set-target esp32s3   # albo esp32c6
 idf.py build flash
+# Seeed XIAO ESP32-C6 z zewnętrzną anteną:
+# idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.xiao_esp32c6" set-target esp32c6 build flash
 ```
 
 CI używa ESP-IDF 5.5. Test bez drona opisuje
@@ -189,7 +204,7 @@ CI używa ESP-IDF 5.5. Test bez drona opisuje
 ### Release'y
 
 Wypchnięcie tagu `vX.Y.Z` buduje scalone obrazy dla każdego targetu i publikuje
-release na GitHubie z plikami `esphome-rid-sniffer-<chip>.bin` i `manifest.json`
+release na GitHubie z plikami `esphome-rid-sniffer-<chip>[-<board>].bin` i `manifest.json`
 (wersja, rozmiar, SHA-256). Bridge czyta `releases/latest/download/manifest.json`.
 
 ### Kwestie prawne

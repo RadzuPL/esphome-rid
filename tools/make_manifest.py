@@ -3,7 +3,8 @@
 """Write manifest.json for a sniffer release.
 
 Usage: make_manifest.py <version> <out.json> <file.bin>...
-File names must look like esphome-rid-sniffer-<chip>.bin.
+File names must look like esphome-rid-sniffer-<chip>.bin (board "generic")
+or esphome-rid-sniffer-<chip>-<board>.bin for board-specific builds.
 """
 import hashlib
 import json
@@ -20,7 +21,7 @@ def main() -> int:
     builds = []
     for path in sorted(files):
         name = os.path.basename(path)
-        m = re.fullmatch(r"esphome-rid-sniffer-(esp32[a-z0-9]*)\.bin", name)
+        m = re.fullmatch(r"esphome-rid-sniffer-(esp32[a-z0-9]*)(?:-([a-z0-9]+))?\.bin", name)
         if not m:
             print(f"unexpected file name: {name}", file=sys.stderr)
             return 1
@@ -28,6 +29,7 @@ def main() -> int:
             data = f.read()
         builds.append({
             "chip": m.group(1),
+            "board": m.group(2) or "generic",
             "file": name,
             "offset": 0,
             "size": len(data),

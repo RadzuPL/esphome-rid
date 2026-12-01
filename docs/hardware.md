@@ -1,0 +1,204 @@
+🇵🇱 [Wersja polska](#wersja-polska)
+
+# Hardware and antennas
+
+The box holds two boards with two different jobs. The sniffer only listens, so
+its antenna decides the detection range. The bridge only needs a stable Wi-Fi
+link to your network and some RAM for TLS when it fetches a sniffer image.
+
+## Sniffer
+
+**Requirement: an external antenna connector (U.FL / IPEX).** All four Remote
+ID transports (Wi-Fi beacon, Wi-Fi NAN, BLE 4, BLE 5 Long Range) are 2.4 GHz
+and share one antenna, so one good antenna covers everything.
+
+| Board | Verdict |
+|---|---|
+| ESP32-S3 devkit with **ESP32-S3-WROOM-1U** (U.FL) | Recommended. EN and GPIO0 are on the header pins, so the bridge can reach the ROM bootloader without soldering. |
+| **Seeed XIAO ESP32-C6** | Works, compact. Its RF switch must be set to U.FL: use the `esp32c6-xiao` image (Kconfig `RID_XIAO_C6_EXT_ANTENNA`). GPIO9 (BOOT) and EN are not on the header pins, only on the buttons, so you have to solder two wires to the button pads. |
+| ESP32-C6 devkit with **ESP32-C6-WROOM-1U** | Works, use the generic `esp32c6` image. |
+| Boards with a PCB or ceramic antenna only (S3 supermini, most C3/C6 minis) | Fine on the bench, not on the roof. |
+
+Avoid boards where "external antenna" means moving a 0 Ω resistor next to a
+PCB antenna. They work, but the rework is fiddly and easy to get wrong. A
+`U` / `1U` module variant is the clean way.
+
+Classic ESP32 is not a sniffer target: it has no BLE 5, so it would miss BLE
+Long Range.
+
+## Bridge
+
+**Recommended: classic ESP32 with ESP32-WROOM-32U** (or -32UE) and a U.FL
+antenna. It does not need to be new or fast. It reads a UART at 115200 baud,
+talks to Home Assistant, and once in a while downloads a sniffer image over
+HTTPS. A roof is usually at the edge of Wi-Fi coverage, so an external antenna
+helps here too. The example config also sets full TX power and turns off modem
+sleep.
+
+Example: [`example/esphome-rid-esp32.yaml`](../example/esphome-rid-esp32.yaml).
+An S3 variant is in [`example/esphome-rid-s3.yaml`](../example/esphome-rid-s3.yaml).
+
+**ESP8266 is not supported.** Two reasons:
+
+- Fetching the image from GitHub needs TLS 1.2 plus a redirect to
+  `objects.githubusercontent.com`. On ESP8266 that takes most of the ~40 KB of
+  free RAM and is unreliable under ESPHome.
+- esp-serial-flasher, which flashes the sniffer through its ROM bootloader,
+  has ports for ESP32 chips but not for ESP8266.
+
+### Wiring (classic ESP32 bridge)
+
+| Bridge (ESP32-WROOM-32U) | Sniffer | Note |
+|---|---|---|
+| GPIO17 (UART2 TX) | U0RXD | S3: GPIO44, C6: GPIO17 |
+| GPIO16 (UART2 RX) | U0TXD | S3: GPIO43, C6: GPIO16 |
+| GPIO25 | EN | reserved for the sniffer updater |
+| GPIO26 | BOOT | S3: GPIO0, C6: GPIO9; reserved for the updater |
+| GND | GND | common ground is required |
+| 5V | 5V | one supply for both boards |
+
+UART0 of the bridge stays on its USB port for logs and the first flash. Keep
+the sniffer lines off the strapping pins (GPIO0, 2, 5, 12, 15) and the
+input-only pins (GPIO34-39). GPIO16/17 are free on WROOM modules. On WROVER
+modules they belong to PSRAM, so pick other pins there.
+
+The EN and BOOT lines will be driven as open-drain outputs (pulled low,
+released to the sniffer's own pull-ups). The updater is not implemented yet.
+Wire them now so the box does not need to be opened later.
+
+### Limits of a classic ESP32 bridge for the sniffer updater
+
+- **Flash.** A typical 4 MB module holds two ESPHome OTA slots, so there is no
+  spare 1 MB to stage a sniffer image (about 0.85 MB merged). The updater will
+  therefore stream the image straight from GitHub into the sniffer. To keep a
+  bad download from erasing a working sniffer, it will download twice: first
+  to check SHA-256 against the manifest, then to flash. A failed flash is still
+  recoverable, because the ROM bootloader cannot be overwritten.
+- **RAM.** A TLS session needs about 40–50 KB of heap. Do not add
+  `esp32_ble_tracker` or `bluetooth_proxy` to the bridge. Wi-Fi and BLE on the
+  classic ESP32 share the radio and the RAM, and the sniffer does the listening
+  anyway.
+
+An S3 bridge with 8–16 MB flash has neither limit and can stage the image
+before touching the sniffer.
+
+## Antennas
+
+- **Type:** a 2.4 GHz omni dipole, 3–5 dBi. High-gain omnis (8–9 dBi) squash
+  the vertical pattern into a flat disc, so a drone close and high above the
+  roof falls into the null. Use a directional panel only to cover one sector.
+- **Connector:** most Wi-Fi antennas are **RP-SMA**, not SMA. The pigtail must
+  match.
+- **Cable:** thin U.FL pigtails (1.13 mm) lose roughly 1 dB per 30 cm at
+  2.4 GHz. Keep them short and put the antenna on a bulkhead connector on the
+  box. U.FL connectors are rated for only about 30 mating cycles.
+- **Placement:** vertical, above the roof edge, clear of metal (gutters,
+  flashing, satellite dishes).
+- **Two antennas in one box:** keep the bridge antenna at least 30 cm from the
+  sniffer antenna. The bridge transmits on your access point's channel, and a
+  strong signal next to the sniffer desensitises its receiver on nearby
+  channels. If your AP is on 1, 6 or 11, it overlaps the sniffer's channel plan.
+- **Enclosure:** use a plastic box. Metal blocks the signal.
+
+---
+
+## Wersja polska
+
+[↑ English version](#hardware-and-antennas)
+
+W skrzynce są dwie płytki o różnych zadaniach. Sniffer tylko słucha, więc
+zasięg wykrywania zależy od jego anteny. Bridge potrzebuje stabilnego Wi-Fi do
+Twojej sieci i trochę RAM-u na TLS, kiedy pobiera obraz dla sniffera.
+
+### Sniffer
+
+**Wymóg: złącze zewnętrznej anteny (U.FL / IPEX).** Wszystkie cztery kanały
+Remote ID (Wi-Fi beacon, Wi-Fi NAN, BLE 4, BLE 5 Long Range) działają na
+2,4 GHz i dzielą jedną antenę. Jedna dobra antena obsłuży wszystko.
+
+| Płytka | Ocena |
+|---|---|
+| Devkit ESP32-S3 z modułem **ESP32-S3-WROOM-1U** (U.FL) | Zalecana. EN i GPIO0 są na goldpinach, więc bridge dostanie się do bootloadera ROM bez lutowania. |
+| **Seeed XIAO ESP32-C6** | Działa, jest mała. Przełącznik RF trzeba ustawić na U.FL: użyj obrazu `esp32c6-xiao` (Kconfig `RID_XIAO_C6_EXT_ANTENNA`). GPIO9 (BOOT) i EN nie są wyprowadzone na piny, tylko na przyciski, więc trzeba dolutować dwa przewody do padów przycisków. |
+| Devkit ESP32-C6 z modułem **ESP32-C6-WROOM-1U** | Działa, użyj zwykłego obrazu `esp32c6`. |
+| Płytki tylko z anteną PCB albo ceramiczną (S3 supermini, większość małych C3/C6) | Dobre na biurko, nie na dach. |
+
+Omijaj płytki, na których „zewnętrzna antena” oznacza przelutowanie rezystora
+0 Ω obok anteny PCB. Da się, ale to dłubanina i łatwo coś zepsuć. Czysta
+droga to moduł w wersji `U` / `1U`.
+
+Klasyczne ESP32 nie nadaje się na sniffer: nie ma BLE 5, więc nie złapie
+BLE Long Range.
+
+### Bridge
+
+**Zalecany: klasyczne ESP32 z modułem ESP32-WROOM-32U** (albo -32UE) i
+anteną na U.FL. Nie musi być nowe ani szybkie. Czyta UART z prędkością 115200,
+rozmawia z Home Assistant i od czasu do czasu pobiera obraz sniffera po HTTPS.
+Dach zwykle jest na skraju zasięgu Wi-Fi, więc zewnętrzna antena pomaga i tutaj.
+Przykładowa konfiguracja ustawia też pełną moc nadawania i wyłącza modem sleep.
+
+Przykład: [`example/esphome-rid-esp32.yaml`](../example/esphome-rid-esp32.yaml).
+Wariant dla S3: [`example/esphome-rid-s3.yaml`](../example/esphome-rid-s3.yaml).
+
+**ESP8266 nie jest obsługiwane.** Z dwóch powodów:
+
+- Pobranie obrazu z GitHuba wymaga TLS 1.2 i przekierowania na
+  `objects.githubusercontent.com`. Na ESP8266 zjada to większość z ~40 KB
+  wolnego RAM-u i w ESPHome działa zawodnie.
+- esp-serial-flasher, który wgrywa sniffer przez jego bootloader ROM, ma porty
+  dla układów ESP32, ale nie dla ESP8266.
+
+#### Połączenia (bridge na klasycznym ESP32)
+
+| Bridge (ESP32-WROOM-32U) | Sniffer | Uwagi |
+|---|---|---|
+| GPIO17 (UART2 TX) | U0RXD | S3: GPIO44, C6: GPIO17 |
+| GPIO16 (UART2 RX) | U0TXD | S3: GPIO43, C6: GPIO16 |
+| GPIO25 | EN | zarezerwowane dla updatera sniffera |
+| GPIO26 | BOOT | S3: GPIO0, C6: GPIO9; zarezerwowane dla updatera |
+| GND | GND | wspólna masa jest konieczna |
+| 5V | 5V | jeden zasilacz dla obu płytek |
+
+UART0 bridge'a zostaje na USB do logów i pierwszego wgrania. Linii do sniffera
+nie podłączaj do pinów strapping (GPIO0, 2, 5, 12, 15) ani do pinów tylko
+wejściowych (GPIO34-39). GPIO16/17 są wolne na modułach WROOM. Na modułach
+WROVER zajmuje je PSRAM, więc tam wybierz inne piny.
+
+Linie EN i BOOT będą sterowane jako wyjścia open-drain (ściągane w dół,
+zwalniane do pull-upów sniffera). Updater nie jest jeszcze napisany. Podłącz
+je już teraz, żeby później nie otwierać skrzynki.
+
+#### Ograniczenia klasycznego ESP32 dla updatera sniffera
+
+- **Flash.** Typowy moduł 4 MB mieści dwa sloty OTA ESPHome, więc nie zostaje
+  wolny 1 MB na przechowanie obrazu sniffera (scalony ma około 0,85 MB). Dlatego
+  updater będzie przesyłał obraz strumieniem z GitHuba prosto do sniffera. Żeby
+  uszkodzone pobranie nie skasowało działającego sniffera, pobierze obraz dwa
+  razy: najpierw sprawdzi SHA-256 z manifestem, potem wgra. Nieudane wgranie
+  i tak da się naprawić, bo bootloadera ROM nie da się nadpisać.
+- **RAM.** Sesja TLS potrzebuje około 40–50 KB sterty. Nie dodawaj do bridge'a
+  `esp32_ble_tracker` ani `bluetooth_proxy`. Na klasycznym ESP32 Wi-Fi i BLE
+  dzielą radio i RAM, a nasłuchem i tak zajmuje się sniffer.
+
+Bridge na S3 z flashem 8–16 MB nie ma żadnego z tych ograniczeń i może
+przechować obraz, zanim dotknie sniffera.
+
+### Anteny
+
+- **Typ:** dookólny dipol 2,4 GHz, 3–5 dBi. Dookólne anteny o dużym zysku
+  (8–9 dBi) spłaszczają charakterystykę pionową w dysk, więc dron blisko i
+  wysoko nad dachem wpada w minimum. Antenę kierunkową (panel) stosuj tylko
+  do pokrycia jednego sektora.
+- **Złącze:** większość anten Wi-Fi ma **RP-SMA**, nie SMA. Pigtail musi
+  pasować.
+- **Kabel:** cienkie pigtaile U.FL (1,13 mm) tracą mniej więcej 1 dB na 30 cm
+  przy 2,4 GHz. Trzymaj je krótko i montuj antenę na przepuście w ściance
+  skrzynki. Złącza U.FL wytrzymują tylko około 30 cykli wpięcia.
+- **Montaż:** pionowo, ponad krawędzią dachu, z dala od metalu (rynny,
+  obróbki blacharskie, talerze satelitarne).
+- **Dwie anteny w jednej skrzynce:** antena bridge'a co najmniej 30 cm od anteny
+  sniffera. Bridge nadaje na kanale Twojego access pointa, a silny sygnał tuż
+  obok sniffera ogłusza jego odbiornik na sąsiednich kanałach. Jeśli AP stoi na
+  kanale 1, 6 albo 11, nakłada się na plan kanałów sniffera.
+- **Obudowa:** plastikowa skrzynka. Metal blokuje sygnał.
