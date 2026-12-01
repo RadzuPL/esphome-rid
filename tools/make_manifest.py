@@ -3,8 +3,10 @@
 """Write manifest.json for a sniffer release.
 
 Usage: make_manifest.py <version> <out.json> <file.bin>...
-File names must look like esphome-rid-sniffer-<chip>.bin (board "generic")
-or esphome-rid-sniffer-<chip>-<board>.bin for board-specific builds.
+File names must look like esphome-rid-sniffer-<chip>-v<version>.bin (board
+"generic") or esphome-rid-sniffer-<chip>-<board>-v<version>.bin for
+board-specific builds. <version> may be given as "0.1.2" or "v0.1.2"; the
+file names always carry it with the "v" ("-v0.1.2.bin").
 """
 import hashlib
 import json
@@ -18,10 +20,12 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     version, out, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+    tag = "v" + version.lstrip("v")
     builds = []
     for path in sorted(files):
         name = os.path.basename(path)
-        m = re.fullmatch(r"esphome-rid-sniffer-(esp32[a-z0-9]*)(?:-([a-z0-9]+))?\.bin", name)
+        m = re.fullmatch(r"esphome-rid-sniffer-(esp32[a-z0-9]*)(?:-([a-z0-9]+))?-"
+                         + re.escape(tag) + r"\.bin", name)
         if not m:
             print(f"unexpected file name: {name}", file=sys.stderr)
             return 1

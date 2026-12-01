@@ -36,6 +36,16 @@ static const char *reset_reason(void)
     }
 }
 
+// Identity frame: sent at boot and again on `info`, so a bridge that
+// restarted later still learns the firmware version, chip and board.
+static void send_hello(void)
+{
+    proto_send("hello",
+               "\"proto\":%d,\"fw\":\"%s\",\"chip\":\"%s\",\"board\":\"%s\",\"reset\":\"%s\"",
+               PROTO_VERSION, esp_app_get_description()->version, CONFIG_IDF_TARGET, RID_BOARD,
+               reset_reason());
+}
+
 // Commands from the bridge. Matching on the type string is enough for the
 // handful of commands we have; `cfg` will get a real parser when it exists.
 static void cmd_task(void *arg)
@@ -44,6 +54,8 @@ static void cmd_task(void *arg)
         const char *json = proto_recv();
         if (strstr(json, "\"t\":\"ping\"")) {
             proto_send("pong", "%s", "");
+        } else if (strstr(json, "\"t\":\"info\"")) {
+            send_hello();
         } else if (strstr(json, "\"t\":\"reboot\"")) {
             vTaskDelay(pdMS_TO_TICKS(50));
             esp_restart();
@@ -77,10 +89,7 @@ void app_main(void)
 
     proto_init();
     tracker_init();
-    proto_send("hello",
-               "\"proto\":%d,\"fw\":\"%s\",\"chip\":\"%s\",\"board\":\"%s\",\"reset\":\"%s\"",
-               PROTO_VERSION, esp_app_get_description()->version, CONFIG_IDF_TARGET, RID_BOARD,
-               reset_reason());
+    send_hello();
 
     antenna_init();
     wifi_rx_start();

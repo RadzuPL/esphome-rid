@@ -3,15 +3,26 @@ name: esphome
 on:
   push:
     branches: [main]
-    paths: ["components/**", "example/**", ".github/workflows/esphome.yml"]
+    paths: ["components/**", "example/**", "tests/bridge/**", ".github/workflows/esphome.yml"]
   pull_request:
-    paths: ["components/**", "example/**", ".github/workflows/esphome.yml"]
+    paths: ["components/**", "example/**", "tests/bridge/**", ".github/workflows/esphome.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ROM loader protocol (ASan + UBSan)
+        run: |
+          g++ -std=c++17 -g -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -Icomponents/rid_bridge tests/bridge/test_rom_proto.cpp \
+            components/rid_bridge/rom_proto.cpp -o test_rom_proto
+          ./test_rom_proto
+
   compile:
     runs-on: ubuntu-latest
     strategy:

@@ -27,8 +27,8 @@ header pin; your board may print only the number.
 | 2 | GPIO16 `RX2` / `16` | UART data, sniffer → bridge | GPIO43 `TX` / `43` | GPIO16 `D6` | RX always goes to TX |
 | 3 | GND `GND` | ground | GND `GND` | GND `GND` | required, even if both boards are on USB |
 | 4 | 5V `5V` / `VIN` | 5 V supply | 5V `5V` | 5V `5V` | one 5 V supply for both boards in the box (see below) |
-| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: RESET button pad | for the sniffer updater; wire it now |
-| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0`, or the BOOT button pad | GPIO9: BOOT button pad | for the sniffer updater; wire it now |
+| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: RESET button pad | sniffer updater; wire it in |
+| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0`, or the BOOT button pad | GPIO9: BOOT button pad | sniffer updater; wire it in |
 
 - **First bench test:** lines 1–3 are enough. Power each board from its own
   USB cable and leave line 4 out.
@@ -93,16 +93,16 @@ input-only pins (GPIO34-39). GPIO16/17 are free on WROOM modules. On WROVER
 modules they belong to PSRAM, so pick other pins there.
 
 The EN and BOOT lines will be driven as open-drain outputs (pulled low,
-released to the sniffer's own pull-ups). The updater is not implemented yet.
-Wire them now so the box does not need to be opened later.
+released to the sniffer's own pull-ups). Without them the sniffer can only be
+updated over its USB port.
 
 ### Limits of a classic ESP32 bridge for the sniffer updater
 
 - **Flash.** A typical 4 MB module holds two ESPHome OTA slots, so there is no
-  spare 1 MB to stage a sniffer image (about 0.85 MB merged). The updater will
-  therefore stream the image straight from GitHub into the sniffer. To keep a
-  bad download from erasing a working sniffer, it will download twice: first
-  to check SHA-256 against the manifest, then to flash. A failed flash is still
+  spare 1 MB to stage a sniffer image (about 0.85 MB merged). The updater
+  therefore streams the image straight from GitHub into the sniffer. To keep a
+  bad download from erasing a working sniffer, it downloads twice: first to
+  check SHA-256 against the manifest, then to flash. A failed flash is still
   recoverable, because the ROM bootloader cannot be overwritten.
 - **RAM.** A TLS session needs about 40–50 KB of heap. Do not add
   `esp32_ble_tracker` or `bluetooth_proxy` to the bridge. Wi-Fi and BLE on the
@@ -217,8 +217,8 @@ nadrukowane przy goldpinie; Twoja płytka może mieć tylko sam numer.
 | 2 | GPIO16 `RX2` / `16` | dane UART, sniffer → bridge | GPIO43 `TX` / `43` | GPIO16 `D6` | RX zawsze do TX |
 | 3 | GND `GND` | masa | GND `GND` | GND `GND` | konieczna, nawet gdy obie płytki są na USB |
 | 4 | 5V `5V` / `VIN` | zasilanie 5 V | 5V `5V` | 5V `5V` | jeden zasilacz 5 V dla obu płytek w skrzynce (niżej) |
-| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: pad przycisku RESET | dla updatera sniffera; podłącz już teraz |
-| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0` albo pad przycisku BOOT | GPIO9: pad przycisku BOOT | dla updatera sniffera; podłącz już teraz |
+| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: pad przycisku RESET | updater sniffera; podłącz od razu |
+| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0` albo pad przycisku BOOT | GPIO9: pad przycisku BOOT | updater sniffera; podłącz od razu |
 
 - **Pierwszy test na biurku:** wystarczą linie 1–3. Każdą płytkę zasil z jej
   własnego kabla USB, a linię 4 pomiń.
@@ -282,16 +282,16 @@ wejściowych (GPIO34-39). GPIO16/17 są wolne na modułach WROOM. Na modułach
 WROVER zajmuje je PSRAM, więc tam wybierz inne piny.
 
 Linie EN i BOOT będą sterowane jako wyjścia open-drain (ściągane w dół,
-zwalniane do pull-upów sniffera). Updater nie jest jeszcze napisany. Podłącz
-je już teraz, żeby później nie otwierać skrzynki.
+zwalniane do pull-upów sniffera). Bez nich sniffer da się aktualizować tylko
+przez jego port USB.
 
 #### Ograniczenia klasycznego ESP32 dla updatera sniffera
 
 - **Flash.** Typowy moduł 4 MB mieści dwa sloty OTA ESPHome, więc nie zostaje
   wolny 1 MB na przechowanie obrazu sniffera (scalony ma około 0,85 MB). Dlatego
-  updater będzie przesyłał obraz strumieniem z GitHuba prosto do sniffera. Żeby
-  uszkodzone pobranie nie skasowało działającego sniffera, pobierze obraz dwa
-  razy: najpierw sprawdzi SHA-256 z manifestem, potem wgra. Nieudane wgranie
+  updater przesyła obraz strumieniem z GitHuba prosto do sniffera. Żeby
+  uszkodzone pobranie nie skasowało działającego sniffera, pobiera obraz dwa
+  razy: najpierw sprawdza SHA-256 z manifestem, potem wgrywa. Nieudane wgranie
   i tak da się naprawić, bo bootloadera ROM nie da się nadpisać.
 - **RAM.** Sesja TLS potrzebuje około 40–50 KB sterty. Nie dodawaj do bridge'a
   `esp32_ble_tracker` ani `bluetooth_proxy`. Na klasycznym ESP32 Wi-Fi i BLE

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 
+#include <atomic>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,17 @@ class RidBridge : public Component, public uart::UARTDevice {
   // Sends a framed command, e.g. send_command("ping").
   void send_command(const std::string &type);
 
+  // What the sniffer reported in its last `hello` (empty until then).
+  const std::string &sniffer_fw() const { return this->fw_; }
+  const std::string &sniffer_chip() const { return this->chip_; }
+  const std::string &sniffer_board() const { return this->board_; }
+  void add_on_hello_callback(std::function<void()> &&cb) { this->hello_cb_.add(std::move(cb)); }
+
+  // The sniffer updater takes the UART over while it flashes.
+  void set_paused(bool paused) { this->paused_.store(paused); }
+  bool is_paused() const { return this->paused_.load(); }
+  uart::UARTComponent *get_uart() { return this->parent_; }
+
  protected:
   void handle_line_(const std::string &line);
 
@@ -49,12 +61,19 @@ class RidBridge : public Component, public uart::UARTDevice {
   uint32_t frames_bad_{0};
   uint32_t frames_lost_{0};
 
+  std::string fw_;
+  std::string chip_;
+  std::string board_;
+  std::atomic<bool> paused_{false};
+  uint32_t last_info_ms_{0};
+
   sensor::Sensor *drone_count_{nullptr};
   text_sensor::TextSensor *version_{nullptr};
   binary_sensor::BinarySensor *online_{nullptr};
 
   CallbackManager<void(std::string)> drone_cb_;
   CallbackManager<void(std::string)> lost_cb_;
+  CallbackManager<void()> hello_cb_;
 };
 
 class DroneTrigger : public Trigger<std::string> {
