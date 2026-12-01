@@ -1,0 +1,30 @@
+menu "RID test beacon"
+
+    config RIDTB_CENTER_LAT_E7
+        int "Circle center latitude (degrees * 1e7)"
+        default 0
+        help
+            Center of the simulated flight. Use a point near the receiver so
+            maps show something sensible. 0/0 is in the Gulf of Guinea.
+
+    config RIDTB_CENTER_LON_E7
+        int "Circle center longitude (degrees * 1e7)"
+        default 0
+
+    config RIDTB_RADIUS_M
+        int "Circle radius (m)"
+        default 50
+
+    config RIDTB_WIFI_CHANNEL
+        int "Wi-Fi channel"
+        default 6
+        range 1 13
+
+    config RIDTB_TX_POWER_QDBM
+        int "Wi-Fi TX power limit (0.25 dBm units)"
+        default 8
+        range 8 84
+        help
+            Default 8 = 2 dBm, enough for a desk test. Keep it low.
+
+endmenu

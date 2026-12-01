@@ -30,6 +30,8 @@ jobs:
             -Isniffer/main -I$L sniffer/test_host/test_parse.c sniffer/main/rid_parse.c \
             $L/opendroneid.c $L/wifi.c -lm -o test_parse
           ./test_parse
+      - name: Python tools
+        run: python3 -m py_compile tools/*.py
 
   build:
     runs-on: ubuntu-latest
@@ -59,6 +61,33 @@ jobs:
         with:
           name: sniffer-${{ matrix.target }}
           path: sniffer/esphome-rid-sniffer-${{ matrix.target }}.bin
+          if-no-files-found: error
+
+  test-beacon:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32, esp32s3, esp32c3, esp32c6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5
+          target: ${{ matrix.target }}
+          path: tools/rid-test-beacon
+          command: >-
+            idf.py build &&
+            cd build &&
+            python -m esptool --chip ${{ matrix.target }} merge_bin
+            -o ../rid-test-beacon-${{ matrix.target }}.bin @flash_args
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rid-test-beacon-${{ matrix.target }}
+          path: tools/rid-test-beacon/rid-test-beacon-${{ matrix.target }}.bin
           if-no-files-found: error
 
   release:

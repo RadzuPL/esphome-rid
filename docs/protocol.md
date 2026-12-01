@@ -1,3 +1,5 @@
+🇵🇱 [Wersja polska](#wersja-polska)
+
 # Sniffer ↔ bridge UART protocol (v1)
 
 The sniffer and the ESPHome bridge share one UART: the sniffer's **UART0**, the
@@ -70,6 +72,12 @@ Check value: CRC of the ASCII string `123456789` is `29B1`.
 
 Fields the drone has not sent yet are omitted, not zero.
 
+### `pong`: answer to `ping`
+
+```json
+{"t":"pong","s":45}
+```
+
 ### `lost`: drone timed out
 
 ```json
@@ -80,7 +88,7 @@ Fields the drone has not sent yet are omitted, not zero.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "heap":182344,"temp":41.5}
+ "heap":182344}
 ```
 
 ## Bridge → sniffer
@@ -125,3 +133,121 @@ A failed transfer leaves the ROM loader reachable; just retry.
 ```
 
 Download URLs: `https://github.com/<owner>/esphome-rid/releases/latest/download/<file>`.
+
+---
+
+## Wersja polska
+
+[↑ English version](#sniffer--bridge-uart-protocol-v1)
+
+# Protokół UART sniffer ↔ bridge (v1)
+
+Sniffer i bridge ESPHome dzielą jeden UART: **UART0** sniffera, czyli te same
+piny, których używa bootloader ROM ESP32. Zwykła komunikacja i wgrywanie
+firmware'u idą tymi samymi przewodami.
+
+### Warstwa fizyczna
+
+| Sygnał | Sniffer | Bridge (ESPHome) |
+|---|---|---|
+| Dane sniffer → bridge | U0TXD | dowolny GPIO RX |
+| Dane bridge → sniffer | U0RXD | dowolny GPIO TX |
+| Reset | EN | GPIO, open-drain, stan niski = reset |
+| Tryb startu | GPIO0 (S3) / GPIO9 (C6) | GPIO, open-drain, stan niski przy resecie = tryb pobierania ROM |
+| Masa | GND | GND |
+
+Logika 3,3 V, 8N1, domyślnie **115200 bodów** (zgodnie z logiem startowym ROM;
+ruch jest niewielki). Krótkie przewody w jednej skrzynce, więc bez RS-485.
+
+### Ramkowanie
+
+Jedna ramka na linię:
+
+```
+<json>*<crc>\n
+```
+
+- `<json>` to jednolinijkowy obiekt JSON bez znaku `*` poza napisami (w praktyce
+  także wewnątrz nich).
+- `<crc>` to CRC-16/CCITT-FALSE (wielomian 0x1021, start 0xFFFF, bez odbicia,
+  bez końcowego XOR) z bajtów `<json>`, zapisane jako 4 wielkie cyfry hex.
+- Odbiornik odrzuca linie bez poprawnego CRC. W ten sposób odpada też log
+  startowy ROM, który układ wypisuje na UART0 po każdym resecie.
+- Maksymalna długość linii: 768 bajtów.
+
+Każdy obiekt JSON ma `"t"` (typ) i `"s"` (numer sekwencyjny, uint32, z
+przepełnieniem, osobny licznik dla każdego kierunku). Przerwa w `s` oznacza
+zgubione ramki.
+
+Wartość kontrolna: CRC napisu ASCII `123456789` to `29B1`.
+
+### Sniffer → bridge
+
+#### `hello`: raz po starcie
+
+```json
+{"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","reset":"poweron"}
+```
+
+#### `drone`: zebrany stan jednego statku powietrznego, maksymalnie 1 Hz na drona
+
+Przykład jak w wersji angielskiej powyżej.
+
+| Pole | Znaczenie |
+|---|---|
+| `key` | Klucz śledzenia: MAC nadajnika bez dwukropków. Nadajniki BLE mogą zmieniać losowe adresy, więc ten sam dron może pojawić się pod nowym kluczem |
+| `src` | `wifi_beacon`, `wifi_nan`, `ble_legacy` (BLE 4 legacy i BLE 5 extended na PHY 1M), `ble_lr` (BLE 5 Coded PHY) |
+| `id`, `id_type`, `ua_type` | Z wiadomości Basic ID (wartości wyliczeniowe ASTM F3411) |
+| `lat`,`lon`,`alt_geo`,`alt_baro`,`h`,`h_ref` | Wiadomość Location/Vector; `h` = wysokość, `h_ref` 0 = nad punktem startu, 1 = nad terenem |
+| `spd`,`vspd`,`hdg`,`status` | Wiadomość Location/Vector |
+| `op_*` | Wiadomość System (pozycja operatora) i Operator ID |
+| `desc` | Tekst Self-ID |
+| `age` | Sekundy od ostatniej odebranej ramki tego drona |
+
+Pola, których dron jeszcze nie wysłał, są pomijane, a nie zerowane.
+
+#### `pong`: odpowiedź na `ping`
+
+#### `lost`: dron zniknął po przekroczeniu czasu
+
+```json
+{"t":"lost","s":43,"key":"60601f0a1b2c"}
+```
+
+#### `stat`: co 10 s
+
+```json
+{"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
+ "heap":182344}
+```
+
+### Bridge → sniffer
+
+| Ramka | Działanie |
+|---|---|
+| `{"t":"ping","s":n}` | Sniffer odpowiada `{"t":"pong","s":m}` |
+| `{"t":"reboot","s":n}` | Programowy restart |
+| `{"t":"cfg","s":n, ...}` | Konfiguracja w locie (zarezerwowane: plan kanałów, próg RSSI, włączone transporty) |
+
+Nieznane typy są ignorowane.
+
+### Aktualizacja firmware'u
+
+Sniffer nie ma kodu OTA. Bridge aktualizuje go przez bootloader ROM:
+
+1. Bridge pobiera `manifest.json` z najnowszego release'u na GitHubie.
+2. Użytkownik zatwierdza aktualizację w Home Assistant.
+3. Bridge trzyma BOOT w stanie niskim, podaje impuls na EN i rozmawia z
+   bootloaderem ROM (esp-serial-flasher).
+4. Scalony obraz (`esphome-rid-sniffer-<chip>.bin`, offset `0x0`) idzie
+   strumieniem prosto z adresu release'u do pamięci flash. SHA-256 jest liczone
+   w locie i porównywane z manifestem przed końcowym resetem. Bootloader ROM
+   sprawdza każdy zapisany blok sumą MD5.
+5. Bridge zwalnia BOOT, podaje impuls na EN i czeka na `hello` z nowym `fw`.
+
+Nieudany transfer zostawia bootloader ROM dostępny; wystarczy ponowić.
+
+#### `manifest.json`
+
+Format jak w wersji angielskiej powyżej. Adresy pobierania:
+`https://github.com/<owner>/esphome-rid/releases/latest/download/<plik>`.
