@@ -96,7 +96,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [host-tests, build]
+    needs: [host-tests, build, test-beacon]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,11 +106,21 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Manifest
-        run: python3 tools/make_manifest.py "$GITHUB_REF_NAME" dist/manifest.json dist/*.bin
+      - name: Manifest (sniffer images only)
+        run: python3 tools/make_manifest.py "$GITHUB_REF_NAME" dist/manifest.json dist/esphome-rid-sniffer-*.bin
+      - name: Release notes
+        run: |
+          sed -e "s|__VERSION__|${GITHUB_REF_NAME}|g" \
+              -e "s|__TREE__|${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}|g" \
+              .github/release-notes.md > dist/release-notes.md
+          ls -la dist
       - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/*.bin
-            dist/manifest.json
+          name: esphome-rid ${{ github.ref_name }}
+          body_path: dist/release-notes.md
           generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/esphome-rid-sniffer-*.bin
+            dist/rid-test-beacon-*.bin
+            dist/manifest.json

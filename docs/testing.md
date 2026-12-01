@@ -41,12 +41,13 @@ can hold the other board in reset. Disconnect line 1 (bridge TX → sniffer RX)
 whenever you flash or monitor the sniffer through its USB-UART (`COM`/`UART`)
 port, because two outputs then drive the same pin.
 
-**Images.** Every push to `main` builds merged images. Download them from
-GitHub → Actions → *sniffer* → the latest run on `main` → *Artifacts*
-(`sniffer-esp32s3`, `rid-test-beacon-esp32c3`, ...). Each artifact is a ZIP
-with one `.bin` inside. The images are merged (bootloader, partition table,
-app), so they always go to offset **0x0**. The CI beacon image uses the default
-position 0/0. Build it locally (step 1) if you want the circle near you.
+**Images.** Download them from
+[Releases](https://github.com/RadzuPL/esphome-rid/releases/latest): the release
+notes say which file goes on which board. The images are merged (bootloader,
+partition table, app), so they always go to offset **0x0**. The release beacon
+image flies around position 0/0. Build it locally (step 1) if you want the
+circle near you. Builds of unreleased commits on `main` are under GitHub →
+Actions → *sniffer* → *Artifacts* (one ZIP per image).
 
 **Flashing in the browser (recommended).** No install needed. Use Chrome or
 Edge (Web Serial) and open <https://espressif.github.io/esptool-js/>:
@@ -78,7 +79,7 @@ before you flash again, because only one program can hold the port.
 **Flashing from the command line (alternative).**
 
 ```sh
-gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
+gh release download -R RadzuPL/esphome-rid -p "esphome-rid-sniffer-esp32s3.bin" -p "rid-test-beacon-esp32c3.bin"
 pip install esptool
 python -m esptool --chip esp32s3 -p <port> erase_flash
 python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
@@ -265,13 +266,13 @@ i mogą trzymać drugą płytkę w resecie. Odepnij linię 1 (TX bridge'a → RX
 sniffera) za każdym razem, gdy wgrywasz albo podglądasz sniffer przez jego port
 USB-UART (`COM`/`UART`), bo wtedy dwa wyjścia sterują tym samym pinem.
 
-**Obrazy.** Każdy push do `main` buduje scalone obrazy. Pobierzesz je
-z GitHub → Actions → *sniffer* → ostatni przebieg na `main` → *Artifacts*
-(`sniffer-esp32s3`, `rid-test-beacon-esp32c3`, ...). Każdy artefakt to ZIP
-z jednym plikiem `.bin`. Obrazy są scalone (bootloader, tablica partycji,
-aplikacja), więc zawsze idą pod offset **0x0**. Obraz nadajnika z CI ma
-domyślną pozycję 0/0. Jeśli chcesz, żeby kółko latało koło Ciebie, zbuduj go
-lokalnie (krok 1).
+**Obrazy.** Pobierz je z
+[Releases](https://github.com/RadzuPL/esphome-rid/releases/latest): opis
+release'u mówi, który plik idzie na którą płytkę. Obrazy są scalone
+(bootloader, tablica partycji, aplikacja), więc zawsze idą pod offset **0x0**.
+Obraz nadajnika z release'u lata wokół pozycji 0/0. Jeśli chcesz, żeby kółko
+latało koło Ciebie, zbuduj go lokalnie (krok 1). Buildy niewydanych commitów
+z `main` są w GitHub → Actions → *sniffer* → *Artifacts* (jeden ZIP na obraz).
 
 **Wgrywanie w przeglądarce (zalecane).** Nic nie trzeba instalować. Użyj
 Chrome albo Edge (Web Serial) i otwórz <https://espressif.github.io/esptool-js/>:
@@ -303,7 +304,7 @@ wgrywaniem rozłącz konsolę, bo port może trzymać tylko jeden program.
 **Wgrywanie z linii poleceń (alternatywa).**
 
 ```sh
-gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
+gh release download -R RadzuPL/esphome-rid -p "esphome-rid-sniffer-esp32s3.bin" -p "rid-test-beacon-esp32c3.bin"
 pip install esptool
 python -m esptool --chip esp32s3 -p <port> erase_flash
 python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin

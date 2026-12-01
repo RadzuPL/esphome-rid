@@ -106,8 +106,10 @@ ESP-IDF 5.5 is used in CI. To test without a drone, see
 ## Releases
 
 Pushing a tag `vX.Y.Z` builds merged images for every target and publishes a
-GitHub release with `esphome-rid-sniffer-<chip>[-<board>].bin` and `manifest.json`
-(version, size, SHA-256). The bridge reads `releases/latest/download/manifest.json`.
+GitHub release with `esphome-rid-sniffer-<chip>[-<board>].bin`, the test beacon
+images `rid-test-beacon-<chip>.bin`, `manifest.json` (version, size, SHA-256) and
+notes on which file goes on which board. Download:
+[latest release](https://github.com/RadzuPL/esphome-rid/releases/latest). The bridge reads `releases/latest/download/manifest.json`.
 
 ## Legal
 
@@ -206,8 +208,10 @@ CI używa ESP-IDF 5.5. Test bez drona opisuje
 ### Release'y
 
 Wypchnięcie tagu `vX.Y.Z` buduje scalone obrazy dla każdego targetu i publikuje
-release na GitHubie z plikami `esphome-rid-sniffer-<chip>[-<board>].bin` i `manifest.json`
-(wersja, rozmiar, SHA-256). Bridge czyta `releases/latest/download/manifest.json`.
+release na GitHubie z plikami `esphome-rid-sniffer-<chip>[-<board>].bin`, obrazami
+nadajnika testowego `rid-test-beacon-<chip>.bin`, plikiem `manifest.json` i opisem,
+który plik idzie na którą płytkę ([najnowszy release](https://github.com/RadzuPL/esphome-rid/releases/latest)).
+Manifest zawiera wersję, rozmiar i SHA-256. Bridge czyta `releases/latest/download/manifest.json`.
 
 ### Kwestie prawne
 
