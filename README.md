@@ -50,6 +50,7 @@ wiring and antenna advice are in [docs/hardware.md](docs/hardware.md); the pin-t
 | `sniffer/components/opendroneid/` | Wrapper around [opendroneid-core-c](https://github.com/opendroneid/opendroneid-core-c) (git submodule) |
 | `sniffer/test_host/` | Host-side unit tests |
 | `components/rid_bridge/` | ESPHome external component for the bridge |
+| `custom_components/esphome_rid/` | Home Assistant integration: one device tracker per drone |
 | `example/` | Example ESPHome configs (`esphome-rid-esp32.yaml`, `esphome-rid-s3.yaml`) |
 | `docs/hardware.md` | Board choice, wiring and antennas |
 | `docs/protocol.md` | UART protocol and release manifest |
@@ -88,6 +89,25 @@ rid_bridge:
 Each `esphome.rid_drone` event carries the drone's JSON (see
 [docs/protocol.md](docs/protocol.md)); use `{{ trigger.event.data.payload | from_json }}`
 in automations.
+
+## Home Assistant: one tracker per drone
+
+The bridge fires `esphome.rid_drone` (full frame as JSON in `payload`) and
+`esphome.rid_lost` (`key`). The `esphome_rid` integration in
+`custom_components/` turns them into one GPS `device_tracker.drone_<key>` per
+drone, so every drone shows up on a map card. The entity disappears when the
+bridge reports the drone lost or after 120 s without a frame (adjustable in
+the integration options). Entities are not kept in the entity registry, so
+drones that flew by once do not pile up.
+
+The first frame of a new drone also fires `esphome_rid_new_drone` with
+`key`, `drone_id`, `entity_id`, `latitude`, `longitude`, `rssi` and
+`operator_id`. Trigger notifications from that event.
+
+Install: copy `custom_components/esphome_rid` to `/config/custom_components/`
+(or add this repository to HACS / the Marketplace once it is public), restart
+Home Assistant, then *Settings → Devices & services → Add integration →
+ESPHome RID drones*.
 
 ## Building the sniffer
 
@@ -178,6 +198,7 @@ Szczegóły, połączenia i porady antenowe są w
 | `sniffer/components/opendroneid/` | Nakładka na [opendroneid-core-c](https://github.com/opendroneid/opendroneid-core-c) (submoduł git) |
 | `sniffer/test_host/` | Testy jednostkowe uruchamiane na hoście |
 | `components/rid_bridge/` | Zewnętrzny komponent ESPHome dla bridge'a |
+| `custom_components/esphome_rid/` | Integracja Home Assistant: osobny device tracker dla każdego drona |
 | `example/` | Przykładowe konfiguracje ESPHome (`esphome-rid-esp32.yaml`, `esphome-rid-s3.yaml`) |
 | `docs/hardware.md` | Dobór płytek, połączenia i anteny |
 | `docs/protocol.md` | Protokół UART i manifest release'ów |
@@ -192,6 +213,25 @@ Konfiguracja YAML jest taka sama jak w wersji angielskiej powyżej. Każde
 zdarzenie `esphome.rid_drone` zawiera JSON drona (patrz
 [docs/protocol.md](docs/protocol.md#wersja-polska)); w automatyzacjach użyj
 `{{ trigger.event.data.payload | from_json }}`.
+
+### Home Assistant: osobny tracker dla każdego drona
+
+Bridge wysyła eventy `esphome.rid_drone` (pełna ramka jako JSON w `payload`)
+i `esphome.rid_lost` (`key`). Integracja `esphome_rid` z `custom_components/`
+zamienia je na osobny `device_tracker.drone_<key>` typu GPS dla każdego
+drona, więc każdy dron pojawia się na karcie mapy. Encja znika, gdy bridge
+zgłosi utratę drona albo po 120 s bez ramki (do zmiany w opcjach
+integracji). Encje nie trafiają do rejestru encji, więc drony, które raz
+przeleciały, się nie gromadzą.
+
+Pierwsza ramka nowego drona wywołuje też event `esphome_rid_new_drone`
+z polami `key`, `drone_id`, `entity_id`, `latitude`, `longitude`, `rssi`
+i `operator_id`. Na nim opieraj powiadomienia.
+
+Instalacja: skopiuj `custom_components/esphome_rid` do
+`/config/custom_components/` (albo dodaj to repo do HACS / Marketplace, gdy
+będzie publiczne), zrestartuj Home Assistant, potem *Ustawienia → Urządzenia
+i usługi → Dodaj integrację → ESPHome RID drones*.
 
 ### Budowanie sniffera
 
