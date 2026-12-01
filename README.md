@@ -39,7 +39,8 @@ opening the box.
 
 Hardware: the sniffer needs an external antenna connector (ESP32-S3-WROOM-1U or
 Seeed XIAO ESP32-C6). The bridge runs fine on a classic ESP32-WROOM-32U. Details,
-wiring and antenna advice are in [docs/hardware.md](docs/hardware.md).
+wiring and antenna advice are in [docs/hardware.md](docs/hardware.md); the pin-to-pin table is
+[here](docs/hardware.md#wiring-between-the-boards).
 
 ## Repository layout
 
@@ -162,7 +163,8 @@ bez otwierania skrzynki.
 Sprzęt: sniffer potrzebuje złącza zewnętrznej anteny (ESP32-S3-WROOM-1U albo
 Seeed XIAO ESP32-C6). Bridge spokojnie działa na klasycznym ESP32-WROOM-32U.
 Szczegóły, połączenia i porady antenowe są w
-[docs/hardware.md](docs/hardware.md#wersja-polska).
+[docs/hardware.md](docs/hardware.md#wersja-polska); tabela połączeń pin do pinu jest
+[tutaj](docs/hardware.md#połączenia-między-płytkami).
 
 ### Struktura repozytorium
 
