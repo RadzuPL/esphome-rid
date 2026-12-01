@@ -1,0 +1,13 @@
+{
+  "domain": "esphome_rid",
+  "name": "ESPHome RID drones",
+  "codeowners": ["@RadzuPL"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/RadzuPL/esphome-rid",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/RadzuPL/esphome-rid/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

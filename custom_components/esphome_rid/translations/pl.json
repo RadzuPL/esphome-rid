@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Drony (Remote ID)",
+        "description": "Tworzy osobny device tracker dla każdego drona zgłoszonego przez bridge esphome-rid. Nie ma nic do ustawienia."
+      }
+    },
+    "abort": {
+      "already_configured": "Już skonfigurowane."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "timeout": "Usuń drona po tylu sekundach bez ramki"
+        }
+      }
+    }
+  }
+}

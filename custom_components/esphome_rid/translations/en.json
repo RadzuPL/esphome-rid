@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Drones (Remote ID)",
+        "description": "Creates one device tracker per drone reported by the esphome-rid bridge. Nothing to configure."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "timeout": "Drop a drone after this many seconds without a frame"
+        }
+      }
+    }
+  }
+}
