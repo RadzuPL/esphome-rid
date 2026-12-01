@@ -135,6 +135,10 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Put the version into the file names
+        run: |
+          cd dist
+          for f in *.bin; do mv "$f" "${f%.bin}-${TAG}.bin"; done
       - name: Manifest (sniffer images only)
         run: python3 tools/make_manifest.py "$TAG" dist/manifest.json dist/esphome-rid-sniffer-*.bin
       - name: Release notes

@@ -119,7 +119,7 @@ The sniffer has no OTA code. The bridge updates it through the ROM bootloader:
 3. Bridge holds BOOT low, pulses EN, and talks to the ROM loader
    (esp-serial-flasher).
 4. The merged image for the sniffer's `chip` and `board`
-   (`esphome-rid-sniffer-<chip>[-<board>].bin`, offset `0x0`) is streamed
+   (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`) is streamed
    from the release URL straight into flash. Before erasing anything, the
    bridge checks the SHA-256 against the manifest: a bridge with enough flash
    stages the image first, a 4 MB bridge downloads it twice (hash pass, then
@@ -136,11 +136,11 @@ A failed transfer leaves the ROM loader reachable; just retry.
   "name": "esphome-rid-sniffer",
   "version": "0.1.0",
   "builds": [
-    {"chip": "esp32s3", "board": "generic", "file": "esphome-rid-sniffer-esp32s3.bin",
+    {"chip": "esp32s3", "board": "generic", "file": "esphome-rid-sniffer-esp32s3-v0.1.0.bin",
      "offset": 0, "size": 874512, "sha256": "…"},
-    {"chip": "esp32c6", "board": "generic", "file": "esphome-rid-sniffer-esp32c6.bin",
+    {"chip": "esp32c6", "board": "generic", "file": "esphome-rid-sniffer-esp32c6-v0.1.0.bin",
      "offset": 0, "size": 851234, "sha256": "…"},
-    {"chip": "esp32c6", "board": "xiao", "file": "esphome-rid-sniffer-esp32c6-xiao.bin",
+    {"chip": "esp32c6", "board": "xiao", "file": "esphome-rid-sniffer-esp32c6-xiao-v0.1.0.bin",
      "offset": 0, "size": 851234, "sha256": "…"}
   ]
 }
@@ -263,7 +263,7 @@ Sniffer nie ma kodu OTA. Bridge aktualizuje go przez bootloader ROM:
 3. Bridge trzyma BOOT w stanie niskim, podaje impuls na EN i rozmawia z
    bootloaderem ROM (esp-serial-flasher).
 4. Scalony obraz dla `chip` i `board` sniffera
-   (`esphome-rid-sniffer-<chip>[-<board>].bin`, offset `0x0`) idzie
+   (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`) idzie
    strumieniem prosto z adresu release'u do pamięci flash. Zanim cokolwiek
    skasuje, bridge sprawdza SHA-256 z manifestem: bridge z większym flashem
    najpierw zapisuje obraz u siebie, bridge z 4 MB pobiera go dwa razy

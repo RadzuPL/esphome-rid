@@ -14,11 +14,11 @@ easiest way is the browser, with no install:
 
 | File | Board | Purpose |
 |---|---|---|
-| `esphome-rid-sniffer-esp32s3.bin` | any ESP32-S3 (ESP32-S3-CAM, S3 devkit with WROOM-1U) | sniffer |
-| `esphome-rid-sniffer-esp32c6.bin` | ESP32-C6 devkit (e.g. C6-WROOM-1U) | sniffer |
-| `esphome-rid-sniffer-esp32c6-xiao.bin` | Seeed XIAO ESP32-C6 | sniffer, RF switch set to the U.FL antenna |
-| `rid-test-beacon-esp32c3.bin`, `-esp32s3`, `-esp32c6` | spare board | **fake drone for desk tests only**, all four transports |
-| `rid-test-beacon-esp32.bin` | classic ESP32 | fake drone, without BLE Long Range |
+| `esphome-rid-sniffer-esp32s3-__VERSION__.bin` | any ESP32-S3 (ESP32-S3-CAM, S3 devkit with WROOM-1U) | sniffer |
+| `esphome-rid-sniffer-esp32c6-__VERSION__.bin` | ESP32-C6 devkit (e.g. C6-WROOM-1U) | sniffer |
+| `esphome-rid-sniffer-esp32c6-xiao-__VERSION__.bin` | Seeed XIAO ESP32-C6 | sniffer, RF switch set to the U.FL antenna |
+| `rid-test-beacon-<chip>-__VERSION__.bin` (esp32c3, esp32s3, esp32c6) | spare board | **fake drone for desk tests only**, all four transports |
+| `rid-test-beacon-esp32-__VERSION__.bin` | classic ESP32 | fake drone, without BLE Long Range |
 | `manifest.json` | – | read by the bridge's sniffer updater (version, size, SHA-256) |
 
 The **bridge** has no binary here. ESPHome builds it from YAML: see
@@ -46,11 +46,11 @@ Najprościej w przeglądarce, bez instalowania czegokolwiek:
 
 | Plik | Płytka | Do czego |
 |---|---|---|
-| `esphome-rid-sniffer-esp32s3.bin` | dowolne ESP32-S3 (ESP32-S3-CAM, devkit S3 z WROOM-1U) | sniffer |
-| `esphome-rid-sniffer-esp32c6.bin` | devkit ESP32-C6 (np. C6-WROOM-1U) | sniffer |
-| `esphome-rid-sniffer-esp32c6-xiao.bin` | Seeed XIAO ESP32-C6 | sniffer, przełącznik RF ustawiony na antenę U.FL |
-| `rid-test-beacon-esp32c3.bin`, `-esp32s3`, `-esp32c6` | zapasowa płytka | **fałszywy dron tylko do testów na biurku**, wszystkie cztery transporty |
-| `rid-test-beacon-esp32.bin` | klasyczne ESP32 | fałszywy dron, bez BLE Long Range |
+| `esphome-rid-sniffer-esp32s3-__VERSION__.bin` | dowolne ESP32-S3 (ESP32-S3-CAM, devkit S3 z WROOM-1U) | sniffer |
+| `esphome-rid-sniffer-esp32c6-__VERSION__.bin` | devkit ESP32-C6 (np. C6-WROOM-1U) | sniffer |
+| `esphome-rid-sniffer-esp32c6-xiao-__VERSION__.bin` | Seeed XIAO ESP32-C6 | sniffer, przełącznik RF ustawiony na antenę U.FL |
+| `rid-test-beacon-<chip>-__VERSION__.bin` (esp32c3, esp32s3, esp32c6) | zapasowa płytka | **fałszywy dron tylko do testów na biurku**, wszystkie cztery transporty |
+| `rid-test-beacon-esp32-__VERSION__.bin` | klasyczne ESP32 | fałszywy dron, bez BLE Long Range |
 | `manifest.json` | – | czyta go updater sniffera w bridge'u (wersja, rozmiar, SHA-256) |
 
 **Bridge** nie ma tu pliku. ESPHome buduje go z YAML: patrz
