@@ -54,12 +54,18 @@ void RidBridge::loop() {
   uint8_t c;
   while (this->available() && this->read_byte(&c)) {
     if (c == '\n') {
-      this->handle_line_(this->buf_);
+      if (!this->discard_)
+        this->handle_line_(this->buf_);
       this->buf_.clear();
+      this->discard_ = false;
+    } else if (this->discard_) {
+      continue;
     } else if (this->buf_.size() < MAX_LINE) {
       this->buf_.push_back(static_cast<char>(c));
     } else {
-      this->buf_.clear();  // overlong garbage (e.g. boot log without newline)
+      // Overlong line (e.g. boot log without newline): drop it up to the next '\n'.
+      this->buf_.clear();
+      this->discard_ = true;
       this->frames_bad_++;
     }
   }

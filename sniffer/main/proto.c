@@ -115,19 +115,24 @@ const char *proto_recv(void)
 {
     static char line[PROTO_MAX_LINE + 1];
     size_t n = 0;
+    bool discard = false;  // inside an overlong line: skip to the next '\n'
     for (;;) {
         uint8_t c;
         if (uart_read_bytes(PROTO_UART, &c, 1, portMAX_DELAY) != 1) continue;
         if (c == '\n') {
             const char *json;
             line[n] = '\0';
-            bool ok = proto_parse_line(line, n, &json);
+            bool ok = !discard && proto_parse_line(line, n, &json);
             n = 0;
+            discard = false;
             if (ok) return json;
+        } else if (discard) {
+            continue;
         } else if (n < PROTO_MAX_LINE) {
             line[n++] = (char)c;
         } else {
-            n = 0;  // overlong line: drop
+            n = 0;
+            discard = true;
         }
     }
 }

@@ -56,8 +56,12 @@ static void hop_task(void *arg)
 {
     size_t i = 0;
     for (;;) {
-        s_channel = CHANNEL_PLAN[i];
-        esp_wifi_set_channel(s_channel, WIFI_SECOND_CHAN_NONE);
+        esp_err_t err = esp_wifi_set_channel(CHANNEL_PLAN[i], WIFI_SECOND_CHAN_NONE);
+        if (err == ESP_OK) {
+            s_channel = CHANNEL_PLAN[i];
+        } else {
+            ESP_LOGW(TAG, "set_channel(%u) failed: %s", CHANNEL_PLAN[i], esp_err_to_name(err));
+        }
         vTaskDelay(pdMS_TO_TICKS(DWELL_MS[i]));
         i = (i + 1) % (sizeof(CHANNEL_PLAN) / sizeof(CHANNEL_PLAN[0]));
     }
