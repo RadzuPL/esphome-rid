@@ -92,8 +92,13 @@ Fields the drone has not sent yet are omitted, not zero.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "heap":182344}
+ "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344}
 ```
+
+`rx` counts decoded Remote ID frames per transport. `raw` counts everything the
+radios saw (Wi-Fi management frames, complete BLE advertising reports), Remote ID
+or not; if `raw` stays at 0 the radio or antenna is the problem, if `raw` grows
+but `rx` does not, nothing nearby sends Remote ID that the sniffer can decode.
 
 ## Bridge → sniffer
 
@@ -231,8 +236,13 @@ Pola, których dron jeszcze nie wysłał, są pomijane, a nie zerowane.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "heap":182344}
+ "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344}
 ```
+
+`rx` liczy zdekodowane ramki Remote ID dla każdego transportu. `raw` liczy wszystko,
+co radio zobaczyło (ramki zarządzające Wi-Fi, pełne raporty rozgłoszeń BLE), Remote ID
+czy nie. Jeśli `raw` stoi na 0, winne jest radio albo antena; jeśli `raw` rośnie, a `rx`
+nie, w pobliżu nikt nie nadaje Remote ID, które sniffer potrafi zdekodować.
 
 ### Bridge → sniffer
 

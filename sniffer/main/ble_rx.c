@@ -4,6 +4,8 @@
 #include "ble_rx.h"
 #include "tracker.h"
 
+#include <stdatomic.h>
+
 #include "esp_log.h"
 #include "host/ble_gap.h"
 #include "host/ble_hs.h"
@@ -23,11 +25,16 @@ static void handle_adv(const ble_addr_t *addr, int8_t rssi, rid_src_t src, const
     tracker_update(mac, src, rssi, 0, &uas);
 }
 
+static atomic_uint_fast32_t s_adv;  // single writer, read by app_main
+
+uint32_t ble_rx_adv_count(void) { return (uint32_t)atomic_load_explicit(&s_adv, memory_order_relaxed); }
+
 static int gap_event(struct ble_gap_event *event, void *arg)
 {
     if (event->type == BLE_GAP_EVENT_EXT_DISC) {
         const struct ble_gap_ext_disc_desc *d = &event->ext_disc;
         if (d->data_status != BLE_GAP_EXT_ADV_DATA_STATUS_COMPLETE) return 0;
+        atomic_fetch_add_explicit(&s_adv, 1, memory_order_relaxed);
         bool legacy = d->props & BLE_HCI_ADV_LEGACY_MASK;
         rid_src_t src = legacy ? RID_SRC_BLE_LEGACY : RID_SRC_BLE_LR;
         // Extended advertising on 1M PHY is BLE5 but not Long Range; count it
