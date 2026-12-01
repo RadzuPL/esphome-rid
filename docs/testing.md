@@ -55,11 +55,11 @@ offset **0x0**. On a board that ran other firmware before, erase first:
 
 ```sh
 pip install esptool
-esptool --chip esp32s3 -p <port> erase-flash
-esptool --chip esp32s3 -p <port> write-flash 0x0 esphome-rid-sniffer-esp32s3.bin
+python -m esptool --chip esp32s3 -p <port> erase_flash
+python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
 ```
 
-With esptool 4.x the commands are `esptool.py`, `erase_flash` and `write_flash`.
+`python -m esptool` with `erase_flash` / `write_flash` works on esptool 4.x and 5.x.
 The CI beacon image uses the default position 0/0. Build it locally (step 1) if
 you want the circle near you.
 
@@ -70,8 +70,16 @@ chip may stay in download mode.
 
 **Bridge.** The repository is private for now, so ESPHome cannot fetch
 `github://RadzuPL/esphome-rid`. Copy `components/rid_bridge` into
-`/config/esphome/components/rid_bridge` on Home Assistant and use
-`source: {type: local, path: components}`. The first flash of the bridge goes
+`/config/esphome/components/rid_bridge` on Home Assistant and use:
+
+```yaml
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [rid_bridge]
+```
+ The first flash of the bridge goes
 over USB: in the ESPHome dashboard use *Install → Plug into this computer*, or
 use *Manual download* and write the factory image with esptool at 0x0. Later
 updates go over the air.
@@ -248,11 +256,11 @@ wyczyść flash:
 
 ```sh
 pip install esptool
-esptool --chip esp32s3 -p <port> erase-flash
-esptool --chip esp32s3 -p <port> write-flash 0x0 esphome-rid-sniffer-esp32s3.bin
+python -m esptool --chip esp32s3 -p <port> erase_flash
+python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
 ```
 
-W esptool 4.x komendy to `esptool.py`, `erase_flash` i `write_flash`. Obraz
+`python -m esptool` z `erase_flash` / `write_flash` działa w esptool 4.x i 5.x. Obraz
 nadajnika z CI ma domyślną pozycję 0/0. Jeśli chcesz, żeby kółko latało koło
 Ciebie, zbuduj go lokalnie (krok 1).
 
@@ -263,8 +271,16 @@ jeszcze raz **RST**, bo układ potrafi zostać w trybie download.
 
 **Bridge.** Repo jest na razie prywatne, więc ESPHome nie pobierze
 `github://RadzuPL/esphome-rid`. Skopiuj `components/rid_bridge` do
-`/config/esphome/components/rid_bridge` w Home Assistant i użyj
-`source: {type: local, path: components}`. Pierwsze wgranie bridge'a idzie
+`/config/esphome/components/rid_bridge` w Home Assistant i użyj:
+
+```yaml
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [rid_bridge]
+```
+ Pierwsze wgranie bridge'a idzie
 przez USB: w panelu ESPHome *Install → Plug into this computer* albo
 *Manual download* i obraz factory przez esptool pod 0x0. Kolejne aktualizacje
 idą po Wi-Fi.
