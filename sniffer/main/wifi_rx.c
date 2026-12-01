@@ -5,6 +5,7 @@
 #include "wifi_rx.h"
 #include "tracker.h"
 
+#include <stdatomic.h>
 #include <string.h>
 #include "esp_event.h"
 #include "esp_log.h"
@@ -27,14 +28,14 @@ static volatile uint8_t s_channel = 6;
 #define FC_BEACON 0x0080
 #define FC_ACTION 0x00D0
 
-static volatile uint32_t s_mgmt;  // written by the Wi-Fi task only
+static atomic_uint_fast32_t s_mgmt;  // single writer, read by app_main
 
-uint32_t wifi_rx_mgmt_count(void) { return s_mgmt; }
+uint32_t wifi_rx_mgmt_count(void) { return (uint32_t)atomic_load_explicit(&s_mgmt, memory_order_relaxed); }
 
 static void promisc_cb(void *buf, wifi_promiscuous_pkt_type_t type)
 {
     if (type != WIFI_PKT_MGMT) return;
-    s_mgmt++;
+    atomic_fetch_add_explicit(&s_mgmt, 1, memory_order_relaxed);
     const wifi_promiscuous_pkt_t *pkt = buf;
     const uint8_t *frame = pkt->payload;
     size_t len = pkt->rx_ctrl.sig_len;
