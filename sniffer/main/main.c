@@ -60,9 +60,9 @@ static void antenna_init(void)
         .mode = GPIO_MODE_OUTPUT,
     };
     ESP_ERROR_CHECK(gpio_config(&io));
-    gpio_set_level(GPIO_NUM_3, 0);   // RF switch on
+    ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_3, 0));   // RF switch on
     vTaskDelay(pdMS_TO_TICKS(100));
-    gpio_set_level(GPIO_NUM_14, 1);  // U.FL
+    ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_14, 1));  // U.FL
 #endif
 }
 

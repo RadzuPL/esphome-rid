@@ -1,6 +1,7 @@
 # Shared part of the esphome-rid bridge config. Board files
 # (esphome-rid-esp32.yaml, esphome-rid-s3.yaml) include this and add the
-# chip, the UART pins and the sniffer control pins.
+# chip and the UART pins. EN/BOOT pins for the sniffer updater are only
+# documented there for now; the updater does not exist yet.
 esphome:
   name: esphome-rid
   friendly_name: Drone Remote ID
