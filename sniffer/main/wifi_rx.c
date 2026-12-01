@@ -27,9 +27,14 @@ static volatile uint8_t s_channel = 6;
 #define FC_BEACON 0x0080
 #define FC_ACTION 0x00D0
 
+static volatile uint32_t s_mgmt;  // written by the Wi-Fi task only
+
+uint32_t wifi_rx_mgmt_count(void) { return s_mgmt; }
+
 static void promisc_cb(void *buf, wifi_promiscuous_pkt_type_t type)
 {
     if (type != WIFI_PKT_MGMT) return;
+    s_mgmt++;
     const wifi_promiscuous_pkt_t *pkt = buf;
     const uint8_t *frame = pkt->payload;
     size_t len = pkt->rx_ctrl.sig_len;
