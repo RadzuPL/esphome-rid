@@ -11,7 +11,7 @@ namespace esphome {
 namespace rid_bridge {
 
 static const char *const TAG = "rid_bridge";
-static const size_t MAX_LINE = 512;
+static const size_t MAX_LINE = 768;
 static const uint32_t ONLINE_TIMEOUT_MS = 30000;  // `stat` comes every 10 s
 
 uint16_t crc16_ccitt_false(const uint8_t *data, size_t len) {

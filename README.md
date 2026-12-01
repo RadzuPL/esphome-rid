@@ -10,8 +10,10 @@ Passive drone detector for Home Assistant based on **Direct Remote ID**
   exposes entities and events to Home Assistant, and reflashes the sniffer
   from GitHub releases through the ESP32 ROM bootloader.
 
-> Status: **early skeleton.** Protocol and build pipeline are in place;
-> radio receivers and the sniffer updater are work in progress.
+> Status: **early development.** The sniffer receives and decodes Wi-Fi beacon,
+> Wi-Fi NAN and BLE (legacy, extended, Coded PHY) Remote ID and reports it over
+> UART; decoding is unit-tested on the host, but not yet field-tested with a
+> real drone. The sniffer updater in the bridge is work in progress.
 
 ## Architecture
 

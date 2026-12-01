@@ -2,6 +2,8 @@
 #include "tracker.h"
 #include "proto.h"
 
+#include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -61,10 +63,105 @@ void tracker_update(const uint8_t mac[6], rid_src_t src, int8_t rssi, uint8_t ch
     d->rssi = rssi;
     d->channel = channel;
     d->last_rx_us = esp_timer_get_time();
-    // TODO(merge): copy only the parts marked valid in `uas`
-    // (BasicID[], Location, SelfID, System, OperatorID) into d->uas.
-    (void)uas;
+    for (int i = 0; i < ODID_BASIC_ID_MAX_MESSAGES; i++) {
+        if (uas->BasicIDValid[i]) {
+            d->uas.BasicID[i] = uas->BasicID[i];
+            d->uas.BasicIDValid[i] = 1;
+        }
+    }
+    if (uas->LocationValid) {
+        d->uas.Location = uas->Location;
+        d->uas.LocationValid = 1;
+    }
+    if (uas->SelfIDValid) {
+        d->uas.SelfID = uas->SelfID;
+        d->uas.SelfIDValid = 1;
+    }
+    if (uas->SystemValid) {
+        d->uas.System = uas->System;
+        d->uas.SystemValid = 1;
+    }
+    if (uas->OperatorIDValid) {
+        d->uas.OperatorID = uas->OperatorID;
+        d->uas.OperatorIDValid = 1;
+    }
     xSemaphoreGive(s_lock);
+}
+
+
+typedef struct {
+    char *p;
+    size_t left;
+} sbuf_t;
+
+static void sb_printf(sbuf_t *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+static void sb_printf(sbuf_t *b, const char *fmt, ...)
+{
+    if (b->left == 0) return;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(b->p, b->left, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= b->left) {
+        b->left = 0;  // truncated: proto_send will drop the frame
+        return;
+    }
+    b->p += n;
+    b->left -= n;
+}
+
+// Appends ,"name":"value" with JSON escaping; printable ASCII only.
+static void sb_str(sbuf_t *b, const char *name, const char *val, size_t max)
+{
+    sb_printf(b, ",\"%s\":\"", name);
+    for (size_t i = 0; i < max && val[i]; i++) {
+        unsigned char c = (unsigned char)val[i];
+        if (c == '"' || c == '\\') sb_printf(b, "\\%c", c);
+        else if (c >= 0x20 && c < 0x7F) sb_printf(b, "%c", c);
+    }
+    sb_printf(b, "\"");
+}
+
+static void emit_drone(const drone_t *d, const char *key, int64_t now)
+{
+    static char body[PROTO_MAX_LINE];
+    sbuf_t b = {body, sizeof(body)};
+    const ODID_UAS_Data *u = &d->uas;
+
+    sb_printf(&b, "\"key\":\"%s\",\"src\":\"%s\",\"rssi\":%d", key, rid_src_name[d->src], d->rssi);
+    if (d->channel) sb_printf(&b, ",\"ch\":%u", d->channel);
+    for (int i = 0; i < ODID_BASIC_ID_MAX_MESSAGES; i++) {
+        if (u->BasicIDValid[i] && u->BasicID[i].UASID[0]) {
+            sb_str(&b, "id", u->BasicID[i].UASID, ODID_ID_SIZE);
+            sb_printf(&b, ",\"id_type\":%d,\"ua_type\":%d", u->BasicID[i].IDType, u->BasicID[i].UAType);
+            break;
+        }
+    }
+    if (u->LocationValid) {
+        const ODID_Location_data *l = &u->Location;
+        sb_printf(&b, ",\"status\":%d", l->Status);
+        if (l->Latitude != 0 || l->Longitude != 0)
+            sb_printf(&b, ",\"lat\":%.7f,\"lon\":%.7f", l->Latitude, l->Longitude);
+        if (l->AltitudeGeo > -1000) sb_printf(&b, ",\"alt_geo\":%.1f", l->AltitudeGeo);
+        if (l->AltitudeBaro > -1000) sb_printf(&b, ",\"alt_baro\":%.1f", l->AltitudeBaro);
+        if (l->Height > -1000) sb_printf(&b, ",\"h\":%.1f,\"h_ref\":%d", l->Height, l->HeightType);
+        if (l->SpeedHorizontal < 255) sb_printf(&b, ",\"spd\":%.2f", l->SpeedHorizontal);
+        if (l->SpeedVertical < 63) sb_printf(&b, ",\"vspd\":%.1f", l->SpeedVertical);
+        if (l->Direction <= 360) sb_printf(&b, ",\"hdg\":%.0f", l->Direction);
+    }
+    if (u->SystemValid) {
+        const ODID_System_data *s = &u->System;
+        if (s->OperatorLatitude != 0 || s->OperatorLongitude != 0)
+            sb_printf(&b, ",\"op_lat\":%.7f,\"op_lon\":%.7f", s->OperatorLatitude, s->OperatorLongitude);
+        if (s->OperatorAltitudeGeo > -1000) sb_printf(&b, ",\"op_alt\":%.1f", s->OperatorAltitudeGeo);
+    }
+    if (u->OperatorIDValid && u->OperatorID.OperatorId[0])
+        sb_str(&b, "op_id", u->OperatorID.OperatorId, ODID_ID_SIZE);
+    if (u->SelfIDValid && u->SelfID.Desc[0])
+        sb_str(&b, "desc", u->SelfID.Desc, ODID_STR_SIZE);
+    sb_printf(&b, ",\"age\":%.1f", (now - d->last_rx_us) / 1e6);
+
+    if (b.left > 0) proto_send("drone", "%s", body);
 }
 
 void tracker_tick(void)
@@ -83,10 +180,7 @@ void tracker_tick(void)
             continue;
         }
         if (now - d->last_emit_us >= EMIT_PERIOD_US && d->last_rx_us > d->last_emit_us) {
-            // TODO(emit): add id/location/system/operator fields from d->uas.
-            proto_send("drone", "\"key\":\"%s\",\"src\":\"%s\",\"rssi\":%d,\"ch\":%u,\"age\":%.1f",
-                       key, rid_src_name[d->src], d->rssi, d->channel,
-                       (now - d->last_rx_us) / 1e6);
+            emit_drone(d, key, now);
             d->last_emit_us = now;
         }
     }

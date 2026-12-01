@@ -5,6 +5,8 @@
 #include "wifi_rx.h"
 #include "ble_rx.h"
 
+#include <string.h>
+
 #include "esp_app_desc.h"
 #include "esp_system.h"
 #include "esp_timer.h"
@@ -27,6 +29,21 @@ static const char *reset_reason(void)
     }
 }
 
+// Commands from the bridge. Matching on the type string is enough for the
+// handful of commands we have; `cfg` will get a real parser when it exists.
+static void cmd_task(void *arg)
+{
+    for (;;) {
+        const char *json = proto_recv();
+        if (strstr(json, "\"t\":\"ping\"")) {
+            proto_send("pong", "%s", "");
+        } else if (strstr(json, "\"t\":\"reboot\"")) {
+            vTaskDelay(pdMS_TO_TICKS(50));
+            esp_restart();
+        }
+    }
+}
+
 void app_main(void)
 {
     esp_err_t err = nvs_flash_init();  // needed by the Wi-Fi/BT stacks
@@ -45,7 +62,7 @@ void app_main(void)
     wifi_rx_start();
     ble_rx_start();
 
-    // TODO(cmd): RX task reading UART0 lines -> proto_parse_line() -> ping/reboot/cfg.
+    xTaskCreate(cmd_task, "cmd", 3072, NULL, 4, NULL);
 
     int64_t next_stat = esp_timer_get_time();
     for (;;) {
