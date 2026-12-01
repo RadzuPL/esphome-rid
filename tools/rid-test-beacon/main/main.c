@@ -4,6 +4,7 @@
 // BLE 5 Long Range (Coded PHY). Low power, clearly marked as a test.
 //
 // Not a compliant Remote ID transmitter. Do not fly it, do not use it outdoors.
+#include <inttypes.h>
 #include <math.h>
 #include <string.h>
 
@@ -107,22 +108,34 @@ static void wifi_start(void)
     ESP_ERROR_CHECK(esp_wifi_get_mac(WIFI_IF_STA, s_mac));
 }
 
+// Logs the first failure and then every 100th, so a broken setup is visible
+// without flooding the console at 2 frames per 500 ms.
+static void send_frame(const char *what, const uint8_t *frame, int len, uint32_t *fails)
+{
+    esp_err_t err = len > 0 ? esp_wifi_80211_tx(WIFI_IF_STA, frame, len, true) : ESP_ERR_INVALID_SIZE;
+    if (err != ESP_OK && ((*fails)++ % 100) == 0) {
+        ESP_LOGW(TAG, "%s: %s (len %d, %" PRIu32 " failures so far)", what,
+                 len > 0 ? esp_err_to_name(err) : "frame build failed", len, *fails);
+    }
+}
+
 static void wifi_task(void *arg)
 {
     static uint8_t frame[1024];
     uint8_t counter = 0;
+    uint32_t beacon_fails = 0, nan_fails = 0;
     for (;;) {
         xSemaphoreTake(s_lock, portMAX_DELAY);
         int len = odid_wifi_build_message_pack_beacon_frame(&s_uas, (const char *)s_mac, "RID-TEST", 8,
                                                             500, counter, frame, sizeof(frame));
         xSemaphoreGive(s_lock);
-        if (len > 0) esp_wifi_80211_tx(WIFI_IF_STA, frame, len, true);
+        send_frame("beacon", frame, len, &beacon_fails);
 
         xSemaphoreTake(s_lock, portMAX_DELAY);
         len = odid_wifi_build_message_pack_nan_action_frame(&s_uas, (const char *)s_mac, counter, frame,
                                                             sizeof(frame));
         xSemaphoreGive(s_lock);
-        if (len > 0) esp_wifi_80211_tx(WIFI_IF_STA, frame, len, true);
+        send_frame("nan", frame, len, &nan_fails);
 
         counter++;
         vTaskDelay(pdMS_TO_TICKS(500));

@@ -3,6 +3,7 @@ menu "RID test beacon"
     config RIDTB_CENTER_LAT_E7
         int "Circle center latitude (degrees * 1e7)"
         default 0
+        range -899999999 899999999
         help
             Center of the simulated flight. Use a point near the receiver so
             maps show something sensible. 0/0 is in the Gulf of Guinea.
@@ -10,10 +11,12 @@ menu "RID test beacon"
     config RIDTB_CENTER_LON_E7
         int "Circle center longitude (degrees * 1e7)"
         default 0
+        range -1800000000 1800000000
 
     config RIDTB_RADIUS_M
         int "Circle radius (m)"
         default 50
+        range 1 5000
 
     config RIDTB_WIFI_CHANNEL
         int "Wi-Fi channel"
