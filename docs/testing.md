@@ -79,7 +79,7 @@ external_components:
       path: components
     components: [rid_bridge]
 ```
- The first flash of the bridge goes
+The first flash of the bridge goes
 over USB: in the ESPHome dashboard use *Install → Plug into this computer*, or
 use *Manual download* and write the factory image with esptool at 0x0. Later
 updates go over the air.
@@ -280,7 +280,7 @@ external_components:
       path: components
     components: [rid_bridge]
 ```
- Pierwsze wgranie bridge'a idzie
+Pierwsze wgranie bridge'a idzie
 przez USB: w panelu ESPHome *Install → Plug into this computer* albo
 *Manual download* i obraz factory przez esptool pod 0x0. Kolejne aktualizacje
 idą po Wi-Fi.
