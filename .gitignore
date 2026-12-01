@@ -1,0 +1,15 @@
+# ESP-IDF
+sniffer/build/
+sniffer/sdkconfig
+sniffer/sdkconfig.old
+sniffer/managed_components/
+sniffer/dependencies.lock
+sniffer/*.bin
+
+# ESPHome
+example/.esphome/
+example/secrets.yaml
+**/__pycache__/
+
+# Release staging
+dist/

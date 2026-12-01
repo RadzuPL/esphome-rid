@@ -1,0 +1,74 @@
+name: sniffer
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["sniffer/**", "tools/**", ".github/workflows/sniffer.yml"]
+  pull_request:
+    paths: ["sniffer/**", "tools/**", ".github/workflows/sniffer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Protocol tests
+        run: |
+          cc -Wall -Wextra -Werror -Isniffer/main sniffer/test_host/test_proto.c sniffer/main/proto.c -o test_proto
+          ./test_proto
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32s3, esp32c6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "${GITHUB_REF_NAME#v}" > sniffer/version.txt
+      - name: Build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5
+          target: ${{ matrix.target }}
+          path: sniffer
+          command: >-
+            idf.py build &&
+            cd build &&
+            python -m esptool --chip ${{ matrix.target }} merge_bin
+            -o ../esphome-rid-sniffer-${{ matrix.target }}.bin @flash_args
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sniffer-${{ matrix.target }}
+          path: sniffer/esphome-rid-sniffer-${{ matrix.target }}.bin
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [host-tests, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Manifest
+        run: python3 tools/make_manifest.py "$GITHUB_REF_NAME" dist/manifest.json dist/*.bin
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.bin
+            dist/manifest.json
+          generate_release_notes: true

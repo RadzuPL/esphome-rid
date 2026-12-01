@@ -1,0 +1,5 @@
+esphome-rid
+Copyright 2026 RadzuPL and contributors
+
+This product includes opendroneid-core-c (https://github.com/opendroneid/opendroneid-core-c),
+licensed under the Apache License, Version 2.0.
