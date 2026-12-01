@@ -45,8 +45,12 @@ Check value: CRC of the ASCII string `123456789` is `29B1`.
 ### `hello`: once after boot
 
 ```json
-{"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","reset":"poweron"}
+{"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","board":"generic","reset":"poweron"}
 ```
+
+`board` is `generic`, or the name of a board-specific build (`xiao` for the
+Seeed XIAO ESP32-C6 with its RF switch set to U.FL). The bridge uses `chip` and
+`board` to pick the matching image from the release manifest.
 
 ### `drone`: aggregated state of one aircraft, at most 1 Hz per drone
 
@@ -109,10 +113,13 @@ The sniffer has no OTA code. The bridge updates it through the ROM bootloader:
 2. User confirms the update in Home Assistant.
 3. Bridge holds BOOT low, pulses EN, and talks to the ROM loader
    (esp-serial-flasher).
-4. The merged image (`esphome-rid-sniffer-<chip>.bin`, offset `0x0`) is streamed
-   from the release URL straight into flash. SHA-256 is computed on the fly and
-   compared with the manifest before the final reset. The ROM loader verifies
-   each written block with MD5.
+4. The merged image for the sniffer's `chip` and `board`
+   (`esphome-rid-sniffer-<chip>[-<board>].bin`, offset `0x0`) is streamed
+   from the release URL straight into flash. Before erasing anything, the
+   bridge checks the SHA-256 against the manifest: a bridge with enough flash
+   stages the image first, a 4 MB bridge downloads it twice (hash pass, then
+   flash pass). The ROM loader verifies each written block with MD5. See
+   [hardware.md](hardware.md#limits-of-a-classic-esp32-bridge-for-the-sniffer-updater).
 5. Bridge releases BOOT, pulses EN and waits for `hello` with the new `fw`.
 
 A failed transfer leaves the ROM loader reachable; just retry.
@@ -124,10 +131,12 @@ A failed transfer leaves the ROM loader reachable; just retry.
   "name": "esphome-rid-sniffer",
   "version": "0.1.0",
   "builds": [
-    {"chip": "esp32s3", "file": "esphome-rid-sniffer-esp32s3.bin", "offset": 0,
-     "size": 412345, "sha256": "…"},
-    {"chip": "esp32c6", "file": "esphome-rid-sniffer-esp32c6.bin", "offset": 0,
-     "size": 401234, "sha256": "…"}
+    {"chip": "esp32s3", "board": "generic", "file": "esphome-rid-sniffer-esp32s3.bin",
+     "offset": 0, "size": 874512, "sha256": "…"},
+    {"chip": "esp32c6", "board": "generic", "file": "esphome-rid-sniffer-esp32c6.bin",
+     "offset": 0, "size": 851234, "sha256": "…"},
+    {"chip": "esp32c6", "board": "xiao", "file": "esphome-rid-sniffer-esp32c6-xiao.bin",
+     "offset": 0, "size": 851234, "sha256": "…"}
   ]
 }
 ```
@@ -186,8 +195,12 @@ Wartość kontrolna: CRC napisu ASCII `123456789` to `29B1`.
 #### `hello`: raz po starcie
 
 ```json
-{"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","reset":"poweron"}
+{"t":"hello","s":0,"proto":1,"fw":"0.1.0","chip":"esp32s3","board":"generic","reset":"poweron"}
 ```
+
+`board` to `generic` albo nazwa wersji dla konkretnej płytki (`xiao` dla Seeed
+XIAO ESP32-C6 z przełącznikiem RF ustawionym na U.FL). Bridge wybiera obraz
+z manifestu release'u na podstawie `chip` i `board`.
 
 #### `drone`: zebrany stan jednego statku powietrznego, maksymalnie 1 Hz na drona
 
@@ -239,10 +252,14 @@ Sniffer nie ma kodu OTA. Bridge aktualizuje go przez bootloader ROM:
 2. Użytkownik zatwierdza aktualizację w Home Assistant.
 3. Bridge trzyma BOOT w stanie niskim, podaje impuls na EN i rozmawia z
    bootloaderem ROM (esp-serial-flasher).
-4. Scalony obraz (`esphome-rid-sniffer-<chip>.bin`, offset `0x0`) idzie
-   strumieniem prosto z adresu release'u do pamięci flash. SHA-256 jest liczone
-   w locie i porównywane z manifestem przed końcowym resetem. Bootloader ROM
-   sprawdza każdy zapisany blok sumą MD5.
+4. Scalony obraz dla `chip` i `board` sniffera
+   (`esphome-rid-sniffer-<chip>[-<board>].bin`, offset `0x0`) idzie
+   strumieniem prosto z adresu release'u do pamięci flash. Zanim cokolwiek
+   skasuje, bridge sprawdza SHA-256 z manifestem: bridge z większym flashem
+   najpierw zapisuje obraz u siebie, bridge z 4 MB pobiera go dwa razy
+   (przebieg z hashem, potem przebieg z wgrywaniem). Bootloader ROM sprawdza
+   każdy zapisany blok sumą MD5. Szczegóły w
+   [hardware.md](hardware.md#ograniczenia-klasycznego-esp32-dla-updatera-sniffera).
 5. Bridge zwalnia BOOT, podaje impuls na EN i czeka na `hello` z nowym `fw`.
 
 Nieudany transfer zostawia bootloader ROM dostępny; wystarczy ponowić.

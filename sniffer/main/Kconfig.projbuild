@@ -1,0 +1,14 @@
+menu "esphome-rid sniffer"
+
+    config RID_XIAO_C6_EXT_ANTENNA
+        bool "Seeed XIAO ESP32-C6: use the external antenna (U.FL)"
+        depends on IDF_TARGET_ESP32C6
+        default n
+        help
+            The XIAO ESP32-C6 has an RF switch between its ceramic antenna and
+            the U.FL connector. GPIO3 low powers the switch and GPIO14 high
+            selects U.FL. Without this option the board keeps using the
+            ceramic antenna even with an external antenna plugged in.
+            Do not enable it on other C6 boards: it drives GPIO3 and GPIO14.
+
+endmenu

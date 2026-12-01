@@ -10,9 +10,16 @@
 #include "esp_app_desc.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "driver/gpio.h"
 #include "nvs_flash.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+
+#if CONFIG_RID_XIAO_C6_EXT_ANTENNA
+#define RID_BOARD "xiao"
+#else
+#define RID_BOARD "generic"
+#endif
 
 static const char *reset_reason(void)
 {
@@ -44,6 +51,21 @@ static void cmd_task(void *arg)
     }
 }
 
+// Board-specific antenna selection, done before the radio starts.
+static void antenna_init(void)
+{
+#if CONFIG_RID_XIAO_C6_EXT_ANTENNA
+    const gpio_config_t io = {
+        .pin_bit_mask = (1ULL << GPIO_NUM_3) | (1ULL << GPIO_NUM_14),
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    ESP_ERROR_CHECK(gpio_config(&io));
+    ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_3, 0));   // RF switch on
+    vTaskDelay(pdMS_TO_TICKS(100));
+    ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_14, 1));  // U.FL
+#endif
+}
+
 void app_main(void)
 {
     esp_err_t err = nvs_flash_init();  // needed by the Wi-Fi/BT stacks
@@ -55,10 +77,12 @@ void app_main(void)
 
     proto_init();
     tracker_init();
-    proto_send("hello", "\"proto\":%d,\"fw\":\"%s\",\"chip\":\"%s\",\"reset\":\"%s\"",
-               PROTO_VERSION, esp_app_get_description()->version, CONFIG_IDF_TARGET,
+    proto_send("hello",
+               "\"proto\":%d,\"fw\":\"%s\",\"chip\":\"%s\",\"board\":\"%s\",\"reset\":\"%s\"",
+               PROTO_VERSION, esp_app_get_description()->version, CONFIG_IDF_TARGET, RID_BOARD,
                reset_reason());
 
+    antenna_init();
     wifi_rx_start();
     ble_rx_start();
 

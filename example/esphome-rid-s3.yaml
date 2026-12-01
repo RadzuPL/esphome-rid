@@ -1,0 +1,17 @@
+# esphome-rid bridge on an ESP32-S3 (devkit or supermini). Use a board with
+# an antenna connector if the roof has weak Wi-Fi.
+#
+# Pins:
+#   GPIO5 (UART1 TX) -> sniffer U0RXD
+#   GPIO6 (UART1 RX) <- sniffer U0TXD
+substitutions:
+  uart_tx: GPIO5
+  uart_rx: GPIO6
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+packages:
+  common: !include common.yaml
