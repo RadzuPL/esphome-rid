@@ -41,30 +41,54 @@ can hold the other board in reset. Disconnect line 1 (bridge TX → sniffer RX)
 whenever you flash or monitor the sniffer through its USB-UART (`COM`/`UART`)
 port, because two outputs then drive the same pin.
 
-**Images without ESP-IDF.** Every push to `main` builds merged images. Download
-them from GitHub → Actions → *sniffer* → the latest run on `main` →
-*Artifacts*, or with `gh`:
+**Images.** Every push to `main` builds merged images. Download them from
+GitHub → Actions → *sniffer* → the latest run on `main` → *Artifacts*
+(`sniffer-esp32s3`, `rid-test-beacon-esp32c3`, ...). Each artifact is a ZIP
+with one `.bin` inside. The images are merged (bootloader, partition table,
+app), so they always go to offset **0x0**. The CI beacon image uses the default
+position 0/0. Build it locally (step 1) if you want the circle near you.
 
-```sh
-gh run list -R RadzuPL/esphome-rid -w sniffer -b main -L 1
-gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
+**Flashing in the browser (recommended).** No install needed. Use Chrome or
+Edge (Web Serial) and open <https://espressif.github.io/esptool-js/>:
+
+1. Baud rate 921600 (lower it to 115200 if flashing fails), then **Connect**
+   and pick the board's port.
+2. On a board that ran other firmware before, click **Erase Flash**.
+3. Under *Program*, set *Flash Address* to `0x0`, choose the `.bin` and click
+   **Program**.
+4. Press **RST** on the board.
+
+[ESPHome Web](https://web.esphome.io/) also works: *Connect → Install* and
+pick the `.bin`. It writes the file at 0x0 as well.
+
+**Watching the sniffer without a terminal.** Use the *Console* tab of the same
+esptool-js page at **115200** baud, on the sniffer's **UART/COM** port (UART0).
+The native USB port shows only the boot log. Each line is plain JSON followed
+by a CRC, for example:
+
+```
+{"t":"stat","s":7,"up":60,"drones":1,"rx":{"wifi_beacon":42,"wifi_nan":118,"ble_legacy":230,"ble_lr":51},"heap":181234}*F633
 ```
 
-The images are merged (bootloader, partition table, app), so they always go to
-offset **0x0**. On a board that ran other firmware before, erase first:
+Look for `"t":"hello"` after a reset, a `stat` line every 10 s and `drone`
+lines with `"id":"TEST-ESPHOME-RID-01"`. `tools/rid_monitor.py` shows the
+same data in a nicer form if you do want a terminal. Disconnect the console
+before you flash again, because only one program can hold the port.
+
+**Flashing from the command line (alternative).**
 
 ```sh
+gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
 pip install esptool
 python -m esptool --chip esp32s3 -p <port> erase_flash
 python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
 ```
 
-`python -m esptool` with `erase_flash` / `write_flash` works on esptool 4.x and 5.x.
-The CI beacon image uses the default position 0/0. Build it locally (step 1) if
-you want the circle near you.
+`python -m esptool` with `erase_flash` / `write_flash` works on esptool 4.x
+and 5.x.
 
-**Download mode by hand.** Use this if esptool says `No serial data received`
-or `Failed to connect`: hold **BOOT**, press and release **RST**, then release
+**Download mode by hand.** Use this if the flasher cannot connect (`No serial data received`,
+`Failed to connect`): hold **BOOT**, press and release **RST**, then release
 **BOOT**. After flashing over native USB, press **RST** once more, because the
 chip may stay in download mode.
 
@@ -241,28 +265,52 @@ i mogą trzymać drugą płytkę w resecie. Odepnij linię 1 (TX bridge'a → RX
 sniffera) za każdym razem, gdy wgrywasz albo podglądasz sniffer przez jego port
 USB-UART (`COM`/`UART`), bo wtedy dwa wyjścia sterują tym samym pinem.
 
-**Obrazy bez ESP-IDF.** Każdy push do `main` buduje scalone obrazy. Pobierzesz
-je z GitHub → Actions → *sniffer* → ostatni przebieg na `main` → *Artifacts*
-albo przez `gh`:
+**Obrazy.** Każdy push do `main` buduje scalone obrazy. Pobierzesz je
+z GitHub → Actions → *sniffer* → ostatni przebieg na `main` → *Artifacts*
+(`sniffer-esp32s3`, `rid-test-beacon-esp32c3`, ...). Każdy artefakt to ZIP
+z jednym plikiem `.bin`. Obrazy są scalone (bootloader, tablica partycji,
+aplikacja), więc zawsze idą pod offset **0x0**. Obraz nadajnika z CI ma
+domyślną pozycję 0/0. Jeśli chcesz, żeby kółko latało koło Ciebie, zbuduj go
+lokalnie (krok 1).
 
-```sh
-gh run list -R RadzuPL/esphome-rid -w sniffer -b main -L 1
-gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
+**Wgrywanie w przeglądarce (zalecane).** Nic nie trzeba instalować. Użyj
+Chrome albo Edge (Web Serial) i otwórz <https://espressif.github.io/esptool-js/>:
+
+1. Baud rate 921600 (jeśli wgrywanie się sypie, zejdź do 115200), potem
+   **Connect** i wybierz port płytki.
+2. Na płytce, która miała wcześniej inny firmware, kliknij **Erase Flash**.
+3. W sekcji *Program* ustaw *Flash Address* na `0x0`, wybierz plik `.bin`
+   i kliknij **Program**.
+4. Naciśnij **RST** na płytce.
+
+Działa też [ESPHome Web](https://web.esphome.io/): *Connect → Install* i wybór
+pliku `.bin`. Również zapisuje go pod 0x0.
+
+**Podgląd sniffera bez terminala.** Użyj zakładki *Console* na tej samej
+stronie esptool-js, z prędkością **115200**, na porcie **UART/COM** sniffera
+(UART0). Natywny port USB pokazuje tylko log startowy. Każda linia to zwykły
+JSON z sumą CRC na końcu, na przykład:
+
+```
+{"t":"stat","s":7,"up":60,"drones":1,"rx":{"wifi_beacon":42,"wifi_nan":118,"ble_legacy":230,"ble_lr":51},"heap":181234}*F633
 ```
 
-Obrazy są scalone (bootloader, tablica partycji, aplikacja), więc zawsze idą
-pod offset **0x0**. Na płytce, która miała wcześniej inny firmware, najpierw
-wyczyść flash:
+Szukaj `"t":"hello"` po resecie, linii `stat` co 10 s i linii `drone`
+z `"id":"TEST-ESPHOME-RID-01"`. Jeśli jednak chcesz terminal,
+`tools/rid_monitor.py` pokazuje te same dane czytelniej. Przed ponownym
+wgrywaniem rozłącz konsolę, bo port może trzymać tylko jeden program.
+
+**Wgrywanie z linii poleceń (alternatywa).**
 
 ```sh
+gh run download <run-id> -R RadzuPL/esphome-rid -n sniffer-esp32s3 -n rid-test-beacon-esp32c3
 pip install esptool
 python -m esptool --chip esp32s3 -p <port> erase_flash
 python -m esptool --chip esp32s3 -p <port> write_flash 0x0 esphome-rid-sniffer-esp32s3.bin
 ```
 
-`python -m esptool` z `erase_flash` / `write_flash` działa w esptool 4.x i 5.x. Obraz
-nadajnika z CI ma domyślną pozycję 0/0. Jeśli chcesz, żeby kółko latało koło
-Ciebie, zbuduj go lokalnie (krok 1).
+`python -m esptool` z `erase_flash` / `write_flash` działa w esptool 4.x
+i 5.x.
 
 **Ręczne wejście w tryb download.** Użyj, gdy esptool zgłasza
 `No serial data received` albo `Failed to connect`: trzymaj **BOOT**, naciśnij
