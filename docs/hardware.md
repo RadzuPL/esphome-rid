@@ -6,6 +6,34 @@ The box holds two boards with two different jobs. The sniffer only listens, so
 its antenna decides the detection range. The bridge only needs a stable Wi-Fi
 link to your network and some RAM for TLS when it fetches a sniffer image.
 
+## Wiring between the boards
+
+Bridge: ESP32-WROOM-32U devkit. Sniffer: ESP32-S3-CAM (recommended start) or
+Seeed XIAO ESP32-C6. Labels in `code` are what is usually printed next to the
+header pin; your board may print only the number.
+
+| # | Bridge ESP32-WROOM-32U | Signal | Sniffer ESP32-S3-CAM | Sniffer XIAO ESP32-C6 | Notes |
+|---|---|---|---|---|---|
+| 1 | GPIO17 `TX2` / `17` | UART data, bridge → sniffer | GPIO44 `RX` / `44` | GPIO17 `D7` | TX always goes to RX |
+| 2 | GPIO16 `RX2` / `16` | UART data, sniffer → bridge | GPIO43 `TX` / `43` | GPIO16 `D6` | RX always goes to TX |
+| 3 | GND `GND` | ground | GND `GND` | GND `GND` | required, even if both boards are on USB |
+| 4 | 5V `5V` / `VIN` | 5 V supply | 5V `5V` | 5V `5V` | one 5 V supply for both boards in the box (see below) |
+| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: RESET button pad | for the sniffer updater; wire it now |
+| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0`, or the BOOT button pad | GPIO9: BOOT button pad | for the sniffer updater; wire it now |
+
+- **First bench test:** lines 1–3 are enough. Power each board from its own
+  USB cable and leave line 4 out.
+- **In the box:** one 5 V supply into both `5V` pins. Never link the `5V`
+  pins while both boards are plugged into USB, because the two USB supplies
+  would then fight each other.
+- **XIAO ESP32-C6:** use the `esp32c6-xiao` image so the radio uses U.FL.
+  EN and GPIO9 are only on the RESET and BOOT buttons, so solder thin wires
+  to the button pads on the side that is not tied to GND.
+- **S3-CAM:** if `EN` or `0` is not on the header, solder to the RST or BOOT
+  button pad in the same way. The camera stays unplugged.
+- UART runs at 115200 baud, 8N1, 3.3 V logic on both sides. No level shifter
+  is needed.
+
 ## Sniffer
 
 **Requirement: an external antenna connector (U.FL / IPEX).** All four Remote
@@ -46,16 +74,9 @@ An S3 variant is in [`example/esphome-rid-s3.yaml`](../example/esphome-rid-s3.ya
 - esp-serial-flasher, which flashes the sniffer through its ROM bootloader,
   has ports for ESP32 chips but not for ESP8266.
 
-### Wiring (classic ESP32 bridge)
+### Bridge pin choice
 
-| Bridge (ESP32-WROOM-32U) | Sniffer | Note |
-|---|---|---|
-| GPIO17 (UART2 TX) | U0RXD | S3: GPIO44, C6: GPIO17 |
-| GPIO16 (UART2 RX) | U0TXD | S3: GPIO43, C6: GPIO16 |
-| GPIO25 | EN | reserved for the sniffer updater |
-| GPIO26 | BOOT | S3: GPIO0, C6: GPIO9; reserved for the updater |
-| GND | GND | common ground is required |
-| 5V | 5V | one supply for both boards |
+The full table is in [Wiring between the boards](#wiring-between-the-boards).
 
 UART0 of the bridge stays on its USB port for logs and the first flash. Keep
 the sniffer lines off the strapping pins (GPIO0, 2, 5, 12, 15) and the
@@ -100,17 +121,7 @@ sniffer. The firmware uses only the radio, UART0, EN and GPIO0. Unplug the
 camera ribbon and keep the camera for another project. The camera pins, the
 SD slot and the octal PSRAM (GPIO35-37) stay unused.
 
-| Bridge (ESP32-WROOM-32U) | S3-CAM sniffer |
-|---|---|
-| GPIO17 (TX) | GPIO44 (U0RXD) |
-| GPIO16 (RX) | GPIO43 (U0TXD) |
-| GPIO25 | EN (RST) |
-| GPIO26 | GPIO0 (BOOT) |
-| GND | GND |
-| 5V | 5V |
-
-If EN or GPIO0 is not on a header pin, solder a wire to the RST or BOOT
-button pad. The shared-UART0 note above applies here too.
+Wiring: see [Wiring between the boards](#wiring-between-the-boards). The shared-UART0 note above applies here too.
 
 ### An ESP32-S3-WROOM-1U on an ESP32-WROOM-32 devkit
 
@@ -176,6 +187,34 @@ W skrzynce są dwie płytki o różnych zadaniach. Sniffer tylko słucha, więc
 zasięg wykrywania zależy od jego anteny. Bridge potrzebuje stabilnego Wi-Fi do
 Twojej sieci i trochę RAM-u na TLS, kiedy pobiera obraz dla sniffera.
 
+### Połączenia między płytkami
+
+Bridge: devkit ESP32-WROOM-32U. Sniffer: ESP32-S3-CAM (zalecany na start)
+albo Seeed XIAO ESP32-C6. Napisy w `code` to opisy, które zwykle są
+nadrukowane przy goldpinie; Twoja płytka może mieć tylko sam numer.
+
+| # | Bridge ESP32-WROOM-32U | Sygnał | Sniffer ESP32-S3-CAM | Sniffer XIAO ESP32-C6 | Uwagi |
+|---|---|---|---|---|---|
+| 1 | GPIO17 `TX2` / `17` | dane UART, bridge → sniffer | GPIO44 `RX` / `44` | GPIO17 `D7` | TX zawsze do RX |
+| 2 | GPIO16 `RX2` / `16` | dane UART, sniffer → bridge | GPIO43 `TX` / `43` | GPIO16 `D6` | RX zawsze do TX |
+| 3 | GND `GND` | masa | GND `GND` | GND `GND` | konieczna, nawet gdy obie płytki są na USB |
+| 4 | 5V `5V` / `VIN` | zasilanie 5 V | 5V `5V` | 5V `5V` | jeden zasilacz 5 V dla obu płytek w skrzynce (niżej) |
+| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: pad przycisku RESET | dla updatera sniffera; podłącz już teraz |
+| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0` albo pad przycisku BOOT | GPIO9: pad przycisku BOOT | dla updatera sniffera; podłącz już teraz |
+
+- **Pierwszy test na biurku:** wystarczą linie 1–3. Każdą płytkę zasil z jej
+  własnego kabla USB, a linię 4 pomiń.
+- **W skrzynce:** jeden zasilacz 5 V do obu pinów `5V`. Nigdy nie łącz pinów
+  `5V`, gdy obie płytki są wpięte w USB, bo wtedy dwa zasilania USB walczą
+  ze sobą.
+- **XIAO ESP32-C6:** użyj obrazu `esp32c6-xiao`, żeby radio korzystało
+  z U.FL. EN i GPIO9 są tylko na przyciskach RESET i BOOT, więc przylutuj
+  cienkie przewody do tych padów przycisków, które nie są połączone z GND.
+- **S3-CAM:** jeśli `EN` albo `0` nie wychodzi na goldpin, przylutuj się tak
+  samo do padu przycisku RST albo BOOT. Kamera zostaje odpięta.
+- UART: 115200 bodów, 8N1, logika 3,3 V po obu stronach. Konwerter poziomów
+  nie jest potrzebny.
+
 ### Sniffer
 
 **Wymóg: złącze zewnętrznej anteny (U.FL / IPEX).** Wszystkie cztery kanały
@@ -215,16 +254,9 @@ Wariant dla S3: [`example/esphome-rid-s3.yaml`](../example/esphome-rid-s3.yaml).
 - esp-serial-flasher, który wgrywa sniffer przez jego bootloader ROM, ma porty
   dla układów ESP32, ale nie dla ESP8266.
 
-#### Połączenia (bridge na klasycznym ESP32)
+#### Wybór pinów bridge'a
 
-| Bridge (ESP32-WROOM-32U) | Sniffer | Uwagi |
-|---|---|---|
-| GPIO17 (UART2 TX) | U0RXD | S3: GPIO44, C6: GPIO17 |
-| GPIO16 (UART2 RX) | U0TXD | S3: GPIO43, C6: GPIO16 |
-| GPIO25 | EN | zarezerwowane dla updatera sniffera |
-| GPIO26 | BOOT | S3: GPIO0, C6: GPIO9; zarezerwowane dla updatera |
-| GND | GND | wspólna masa jest konieczna |
-| 5V | 5V | jeden zasilacz dla obu płytek |
+Pełna tabela jest w sekcji [Połączenia między płytkami](#połączenia-między-płytkami).
 
 UART0 bridge'a zostaje na USB do logów i pierwszego wgrania. Linii do sniffera
 nie podłączaj do pinów strapping (GPIO0, 2, 5, 12, 15) ani do pinów tylko
@@ -268,17 +300,7 @@ sniffer. Firmware używa tylko radia, UART0, EN i GPIO0. Odepnij taśmę kamery
 i odłóż kamerę na inny projekt. Piny kamery, slot SD i PSRAM octal (GPIO35-37)
 zostają nieużywane.
 
-| Bridge (ESP32-WROOM-32U) | Sniffer S3-CAM |
-|---|---|
-| GPIO17 (TX) | GPIO44 (U0RXD) |
-| GPIO16 (RX) | GPIO43 (U0TXD) |
-| GPIO25 | EN (RST) |
-| GPIO26 | GPIO0 (BOOT) |
-| GND | GND |
-| 5V | 5V |
-
-Jeśli EN albo GPIO0 nie wychodzi na goldpin, przylutuj przewód do padu
-przycisku RST albo BOOT. Uwaga o wspólnym UART0 powyżej dotyczy też tej płytki.
+Połączenia: patrz [Połączenia między płytkami](#połączenia-między-płytkami). Uwaga o wspólnym UART0 powyżej dotyczy też tej płytki.
 
 #### ESP32-S3-WROOM-1U na devkicie od ESP32-WROOM-32
 
