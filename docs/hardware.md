@@ -12,6 +12,15 @@ Bridge: ESP32-WROOM-32U devkit. Sniffer: ESP32-S3-CAM (recommended start) or
 Seeed XIAO ESP32-C6. Labels in `code` are what is usually printed next to the
 header pin; your board may print only the number.
 
+> [!WARNING]
+> **Do not use the bridge header pins labelled `TX` / `RX` (or `TX0` / `RX0`).**
+> On an ESP32 devkit those are UART0 (GPIO1 / GPIO3), wired to the USB chip and
+> the log console. The sniffer goes to **GPIO17 `TX2`** and **GPIO16 `RX2`**.
+> Wrong pins look exactly like a dead sniffer: `Sniffer online` stays off and
+> the bridge log shows nothing. The same trap exists on the sniffer side: if
+> unsure which header pin carries the data, hook a USB-UART adapter (RX + GND)
+> to it at 115200 and look for a `{"t":"stat",...}` line every 10 s.
+
 | # | Bridge ESP32-WROOM-32U | Signal | Sniffer ESP32-S3-CAM | Sniffer XIAO ESP32-C6 | Notes |
 |---|---|---|---|---|---|
 | 1 | GPIO17 `TX2` / `17` | UART data, bridge → sniffer | GPIO44 `RX` / `44` | GPIO17 `D7` | TX always goes to RX |
@@ -192,6 +201,15 @@ Twojej sieci i trochę RAM-u na TLS, kiedy pobiera obraz dla sniffera.
 Bridge: devkit ESP32-WROOM-32U. Sniffer: ESP32-S3-CAM (zalecany na start)
 albo Seeed XIAO ESP32-C6. Napisy w `code` to opisy, które zwykle są
 nadrukowane przy goldpinie; Twoja płytka może mieć tylko sam numer.
+
+> [!WARNING]
+> **Nie używaj pinów bridge'a opisanych `TX` / `RX` (albo `TX0` / `RX0`).**
+> Na devkicie ESP32 to UART0 (GPIO1 / GPIO3), podpięty do układu USB i konsoli
+> logów. Sniffer idzie do **GPIO17 `TX2`** i **GPIO16 `RX2`**. Złe piny
+> wyglądają dokładnie jak martwy sniffer: `Sniffer online` zostaje wyłączony,
+> a w logach bridge'a nic nie ma. Ta sama pułapka jest po stronie sniffera:
+> jeśli nie wiesz, którym pinem idą dane, podepnij adapter USB-UART (RX + GND)
+> na 115200 i szukaj linii `{"t":"stat",...}` co 10 s.
 
 | # | Bridge ESP32-WROOM-32U | Sygnał | Sniffer ESP32-S3-CAM | Sniffer XIAO ESP32-C6 | Uwagi |
 |---|---|---|---|---|---|
