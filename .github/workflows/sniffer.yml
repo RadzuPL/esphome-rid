@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths: ["sniffer/**", "tools/**", ".github/workflows/sniffer.yml", ".github/release-notes.md"]
   pull_request:
-    paths: ["sniffer/**", "tools/**", ".github/workflows/sniffer.yml"]
+    paths: ["sniffer/**", "tools/**", ".github/workflows/sniffer.yml", ".github/release-notes.md"]
   workflow_dispatch:
 
 permissions:
