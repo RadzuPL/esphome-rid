@@ -63,7 +63,9 @@ bool RomLoader::command_(uint8_t cmd, const std::vector<uint8_t> &data, uint32_t
   return true;
 }
 
-bool RomLoader::enter_and_sync() {
+bool RomLoader::enter_by_pins() {
+  if (!this->has_pins())
+    return false;
   this->en_->setup();
   this->boot_->setup();
   assert_low_(this->boot_);
@@ -72,11 +74,14 @@ bool RomLoader::enter_and_sync() {
   release_(this->en_);  // strapping pins are sampled now: GPIO0 low = download mode
   delay(100);
   release_(this->boot_);
+  return this->sync(10);
+}
+
+bool RomLoader::sync(int attempts) {
   delay(50);  // let the ROM print its banner, then throw it away
   this->drain_();
-
   auto sync = rom::request(rom::SYNC, rom::sync_payload());
-  for (int attempt = 0; attempt < 10; attempt++) {
+  for (int attempt = 0; attempt < attempts; attempt++) {
     this->send_(sync);
     rom::Response r;
     if (this->wait_response_(rom::SYNC, 100, r)) {
@@ -86,7 +91,7 @@ bool RomLoader::enter_and_sync() {
       return true;
     }
   }
-  ESP_LOGE(TAG, "ROM loader did not answer. Check the EN and BOOT wires.");
+  ESP_LOGW(TAG, "ROM loader did not answer SYNC");
   return false;
 }
 
@@ -150,11 +155,30 @@ bool RomLoader::flash_md5(uint32_t offset, uint32_t size, char *hex) {
   return true;
 }
 
-void RomLoader::reset_to_app(uint32_t run_baud) {
-  release_(this->boot_);
-  assert_low_(this->en_);
-  delay(100);
-  release_(this->en_);
+void RomLoader::reset_to_app(uint32_t run_baud, bool s3_soft) {
+  rom::Response r;
+  if (s3_soft) {
+    if (!this->command_(rom::WRITE_REG,
+                        rom::write_reg_payload(rom::S3_RTC_CNTL_OPTION1_REG, 0, rom::S3_RTC_CNTL_FORCE_DOWNLOAD_BOOT),
+                        500, r))
+      ESP_LOGE(TAG, "Could not clear FORCE_DOWNLOAD_BOOT; the sniffer may stay in the loader until power-cycled");
+  }
+  if (this->en_ != nullptr) {
+    if (this->boot_ != nullptr)
+      release_(this->boot_);
+    this->en_->setup();
+    assert_low_(this->en_);
+    delay(100);
+    release_(this->en_);
+  } else if (s3_soft) {
+    // System reset through the RTC controller; the ROM does not answer this one.
+    this->send_(rom::request(rom::WRITE_REG, rom::write_reg_payload(rom::S3_RTC_CNTL_OPTIONS0_REG,
+                                                                     rom::S3_RTC_CNTL_SW_SYS_RST,
+                                                                     rom::S3_RTC_CNTL_SW_SYS_RST)));
+    delay(20);
+  } else {
+    ESP_LOGW(TAG, "No EN wire: the sniffer stays in the ROM loader until it is power-cycled");
+  }
   this->uart_->set_baud_rate(run_baud);
   this->uart_->load_settings(false);
   delay(10);

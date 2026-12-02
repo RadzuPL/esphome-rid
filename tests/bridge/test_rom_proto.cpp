@@ -100,6 +100,13 @@ static void test_flash_begin() {
   CHECK(flash_begin_payload(10, 0, false).size() == 16);
 }
 
+static void test_write_reg() {
+  auto d = write_reg_payload(S3_RTC_CNTL_OPTION1_REG, 0, S3_RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+  CHECK(d.size() == 16);
+  CHECK(d[0] == 0x2C && d[1] == 0x81 && d[2] == 0x00 && d[3] == 0x60);  // little endian address
+  CHECK(d[8] == 1 && d[12] == 0);                                        // mask, delay
+}
+
 static Response resp(uint8_t cmd, std::vector<uint8_t> data) {
   std::vector<uint8_t> pkt = {0x01, cmd, uint8_t(data.size()), uint8_t(data.size() >> 8), 0, 0, 0, 0};
   pkt.insert(pkt.end(), data.begin(), data.end());
@@ -140,6 +147,8 @@ int main() {
   test_checksum_and_flash_data();
   test_flash_begin();
   test_status_location();
+  test_write_reg();
+  CHECK(resp(WRITE_REG, {0, 0}).ok());
   if (failures) {
     std::printf("%d check(s) failed\n", failures);
     return 1;

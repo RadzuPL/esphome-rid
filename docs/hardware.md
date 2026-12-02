@@ -27,8 +27,8 @@ header pin; your board may print only the number.
 | 2 | GPIO16 `RX2` / `16` | UART data, sniffer → bridge | GPIO43 `TX` / `43` | GPIO16 `D6` | RX always goes to TX |
 | 3 | GND `GND` | ground | GND `GND` | GND `GND` | required, even if both boards are on USB |
 | 4 | 5V `5V` / `VIN` | 5 V supply | 5V `5V` | 5V `5V` | one 5 V supply for both boards in the box (see below) |
-| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: RESET button pad | sniffer updater; wire it in |
-| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0`, or the BOOT button pad | GPIO9: BOOT button pad | sniffer updater; wire it in |
+| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: RESET button pad | optional on S3 (needed for C6 and remote recovery), via transistor |
+| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0`, or the BOOT button pad | GPIO9: BOOT button pad | optional on S3 (needed for C6 and remote recovery), via transistor |
 
 - **First bench test:** lines 1–3 are enough. Power each board from its own
   USB cable and leave line 4 out.
@@ -42,6 +42,28 @@ header pin; your board may print only the number.
   button pad in the same way. The camera stays unplugged.
 - UART runs at 115200 baud, 8N1, 3.3 V logic on both sides. No level shifter
   is needed.
+- **EN and BOOT are optional for an ESP32-S3 sniffer** (firmware 0.1.3+): it
+  reboots into its ROM loader on command. Leave them out unless you need them
+  for an ESP32-C6 sniffer or for remote recovery of a sniffer whose app does
+  not start. If you do wire them, use a transistor:
+- **EN and BOOT through a transistor.** Wired straight to
+  GPIO25/26, the bridge pins hold the sniffer's EN low whenever the bridge is
+  unpowered (through the pin's protection diode), so the sniffer will not boot
+  or take a USB flash. Drive each line with a small N-MOSFET, the same trick
+  the devkits use for auto-reset: gate to GPIO25 (or 26) through 1 kΩ, 100 kΩ
+  gate to GND, source to GND, drain to the sniffer's EN (or IO0). An
+  unpowered bridge then leaves both lines alone. 2N7002 or BSS138 work; an
+  NPN (BC847, 2N3904) with 4.7 kΩ in the base works too. The transistor
+  inverts, so set `inverted: true` on both pins:
+
+  ```yaml
+  en_pin:
+    number: GPIO25
+    inverted: true
+  boot_pin:
+    number: GPIO26
+    inverted: true
+  ```
 
 ## Sniffer
 
@@ -217,8 +239,8 @@ nadrukowane przy goldpinie; Twoja płytka może mieć tylko sam numer.
 | 2 | GPIO16 `RX2` / `16` | dane UART, sniffer → bridge | GPIO43 `TX` / `43` | GPIO16 `D6` | RX zawsze do TX |
 | 3 | GND `GND` | masa | GND `GND` | GND `GND` | konieczna, nawet gdy obie płytki są na USB |
 | 4 | 5V `5V` / `VIN` | zasilanie 5 V | 5V `5V` | 5V `5V` | jeden zasilacz 5 V dla obu płytek w skrzynce (niżej) |
-| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: pad przycisku RESET | updater sniffera; podłącz od razu |
-| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0` albo pad przycisku BOOT | GPIO9: pad przycisku BOOT | updater sniffera; podłącz od razu |
+| 5 | GPIO25 `D25` / `25` | EN (reset), bridge → sniffer | EN `RST` / `EN` | EN: pad przycisku RESET | opcjonalne dla S3 (potrzebne dla C6 i zdalnego ratunku), przez tranzystor |
+| 6 | GPIO26 `D26` / `26` | BOOT, bridge → sniffer | GPIO0 `0` albo pad przycisku BOOT | GPIO9: pad przycisku BOOT | opcjonalne dla S3 (potrzebne dla C6 i zdalnego ratunku), przez tranzystor |
 
 - **Pierwszy test na biurku:** wystarczą linie 1–3. Każdą płytkę zasil z jej
   własnego kabla USB, a linię 4 pomiń.
@@ -232,6 +254,29 @@ nadrukowane przy goldpinie; Twoja płytka może mieć tylko sam numer.
   samo do padu przycisku RST albo BOOT. Kamera zostaje odpięta.
 - UART: 115200 bodów, 8N1, logika 3,3 V po obu stronach. Konwerter poziomów
   nie jest potrzebny.
+- **EN i BOOT są opcjonalne dla sniffera ESP32-S3** (firmware 0.1.3+): sam
+  restartuje się do bootloadera ROM na polecenie. Pomiń je, chyba że masz
+  sniffer ESP32-C6 albo chcesz zdalnie ratować sniffer, którego aplikacja nie
+  startuje. Jeśli je podłączasz, to przez tranzystor:
+- **EN i BOOT przez tranzystor.** Przy połączeniu wprost z
+  GPIO25/26 piny bridge'a trzymają EN sniffera w stanie niskim, gdy bridge
+  nie ma zasilania (przez diodę zabezpieczającą pinu). Sniffer wtedy nie
+  wystartuje i nie da się go wgrać po USB. Steruj każdą linią małym
+  N-MOSFET-em, tak jak robi to auto-reset na devkitach: bramka do GPIO25
+  (albo 26) przez 1 kΩ, 100 kΩ z bramki do GND, źródło do GND, dren do EN
+  (albo IO0) sniffera. Bridge bez zasilania zostawia wtedy obie linie
+  w spokoju. Pasuje 2N7002 albo BSS138; NPN (BC847, 2N3904) z 4,7 kΩ w bazie
+  też zadziała. Tranzystor odwraca logikę, więc ustaw `inverted: true` na obu
+  pinach:
+
+  ```yaml
+  en_pin:
+    number: GPIO25
+    inverted: true
+  boot_pin:
+    number: GPIO26
+    inverted: true
+  ```
 
 ### Sniffer
 

@@ -12,7 +12,6 @@ namespace rid_bridge {
 
 static const char *const TAG = "rid_bridge";
 static const size_t MAX_LINE = 768;
-static const uint32_t ONLINE_TIMEOUT_MS = 30000;  // `stat` comes every 10 s
 static const uint32_t INFO_RETRY_MS = 30000;     // ask for `hello` again while the version is unknown
 
 uint16_t crc16_ccitt_false(const uint8_t *data, size_t len) {
@@ -29,7 +28,13 @@ bool parse_frame(const std::string &line, std::string &json) {
   size_t len = line.size();
   while (len > 0 && (line[len - 1] == '\r' || line[len - 1] == '\n'))
     len--;
-  if (len < 7 || line[0] != '{' || line[len - 5] != '*')
+  // The S3 sniffer glitches one byte onto TX when the app takes UART0 over from
+  // the ROM, and that byte lands in front of the boot `hello`. Start at the
+  // first '{'; the CRC still rejects anything that is not a whole frame.
+  size_t start = line.find('{');
+  if (start == std::string::npos || start >= len)
+    return false;
+  if (len - start < 7 || line[len - 5] != '*')
     return false;
   uint16_t want = 0;
   for (size_t i = len - 4; i < len; i++) {
@@ -39,9 +44,9 @@ bool parse_frame(const std::string &line, std::string &json) {
       return false;
     want = static_cast<uint16_t>((want << 4) | v);
   }
-  if (crc16_ccitt_false(reinterpret_cast<const uint8_t *>(line.data()), len - 5) != want)
+  if (crc16_ccitt_false(reinterpret_cast<const uint8_t *>(line.data() + start), len - 5 - start) != want)
     return false;
-  json.assign(line, 0, len - 5);
+  json.assign(line, start, len - 5 - start);
   return true;
 }
 
@@ -76,6 +81,7 @@ void RidBridge::loop() {
       this->buf_.clear();
       this->discard_ = true;
       this->frames_bad_++;
+      ESP_LOGD(TAG, "Line longer than %u bytes dropped", static_cast<unsigned>(MAX_LINE));
     }
   }
   if (this->online_ != nullptr) {
@@ -87,9 +93,12 @@ void RidBridge::loop() {
 void RidBridge::handle_line_(const std::string &line) {
   std::string json;
   if (!parse_frame(line, json)) {
-    if (!line.empty() && line[0] == '{')
+    if (line.find('{') != std::string::npos) {
       this->frames_bad_++;
-    ESP_LOGV(TAG, "Ignored line: %s", line.c_str());
+      ESP_LOGD(TAG, "Bad frame (CRC or format): %.80s", line.c_str());
+    } else {
+      ESP_LOGV(TAG, "Ignored line: %.80s", line.c_str());
+    }
     return;
   }
   JsonDocument doc = json::parse_json(json);
@@ -102,13 +111,18 @@ void RidBridge::handle_line_(const std::string &line) {
   this->frames_ok_++;
   this->last_rx_ms_ = millis();
 
-  if (strcmp(type, "hello") == 0) {
+  bool is_hello = strcmp(type, "hello") == 0;
+  if (is_hello)
     this->rx_seq_valid_ = false;  // sniffer restarted
-    this->fw_ = doc["fw"] | "";
+  // `hello` always carries the identity; `stat` carries it too since 0.1.3, so a
+  // missed `hello` no longer leaves the version unknown.
+  const char *fw = doc["fw"] | "";
+  if (*fw != '\0' && (is_hello || this->fw_ != fw)) {
+    this->fw_ = fw;
     this->chip_ = doc["chip"] | "";
     this->board_ = doc["board"] | "generic";
-    ESP_LOGI(TAG, "Sniffer: fw %s, chip %s, board %s, reset %s", this->fw_.c_str(), this->chip_.c_str(),
-             this->board_.c_str(), doc["reset"] | "?");
+    ESP_LOGI(TAG, "Sniffer: fw %s, chip %s, board %s (from %s, reset %s)", this->fw_.c_str(), this->chip_.c_str(),
+             this->board_.c_str(), type, doc["reset"] | "-");
     if (this->version_ != nullptr)
       this->version_->publish_state(this->fw_);
     this->hello_cb_.call();
@@ -125,6 +139,8 @@ void RidBridge::handle_line_(const std::string &line) {
   } else if (strcmp(type, "stat") == 0) {
     if (this->drone_count_ != nullptr)
       this->drone_count_->publish_state(doc["drones"] | 0);
+    if (this->frames_bad_sensor_ != nullptr)
+      this->frames_bad_sensor_->publish_state(this->frames_bad_);
   }
 }
 
@@ -141,6 +157,7 @@ void RidBridge::dump_config() {
   LOG_SENSOR("  ", "Drone count", this->drone_count_);
   LOG_TEXT_SENSOR("  ", "Sniffer version", this->version_);
   LOG_BINARY_SENSOR("  ", "Sniffer online", this->online_);
+  LOG_SENSOR("  ", "Bad frames", this->frames_bad_sensor_);
 }
 
 }  // namespace rid_bridge

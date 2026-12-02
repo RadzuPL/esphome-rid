@@ -4,8 +4,8 @@
 update:
   - platform: rid_bridge
     name: Sniffer firmware
-    en_pin: GPIO25
-    boot_pin: GPIO26
+    # en_pin: GPIO25    # optional for an ESP32-S3 sniffer
+    # boot_pin: GPIO26
 """
 
 from esphome import pins
@@ -45,8 +45,11 @@ CONFIG_SCHEMA = (
         {
             cv.GenerateID(CONF_RID_BRIDGE_ID): cv.use_id(RidBridge),
             cv.GenerateID(CONF_HTTP_REQUEST_ID): cv.use_id(HttpRequestComponent),
-            cv.Required(CONF_EN_PIN): pins.internal_gpio_output_pin_schema,
-            cv.Required(CONF_BOOT_PIN): pins.internal_gpio_output_pin_schema,
+            # Optional: an ESP32-S3 sniffer reboots into its ROM loader on command.
+            # The wires are needed for an ESP32-C6 sniffer and to recover a
+            # sniffer whose app no longer runs.
+            cv.Optional(CONF_EN_PIN): pins.internal_gpio_output_pin_schema,
+            cv.Optional(CONF_BOOT_PIN): pins.internal_gpio_output_pin_schema,
             cv.Optional(CONF_SOURCE, default=DEFAULT_SOURCE): cv.url,
             cv.Optional(CONF_FLASH_BAUD_RATE, default=460800): cv.one_of(
                 115200, 230400, 460800, 921600, int=True
@@ -66,8 +69,10 @@ async def to_code(config):
     await cg.register_parented(var, config[CONF_RID_BRIDGE_ID])
     http = await cg.get_variable(config[CONF_HTTP_REQUEST_ID])
     cg.add(var.set_http(http))
-    cg.add(var.set_en_pin(await cg.gpio_pin_expression(config[CONF_EN_PIN])))
-    cg.add(var.set_boot_pin(await cg.gpio_pin_expression(config[CONF_BOOT_PIN])))
+    if CONF_EN_PIN in config:
+        cg.add(var.set_en_pin(await cg.gpio_pin_expression(config[CONF_EN_PIN])))
+    if CONF_BOOT_PIN in config:
+        cg.add(var.set_boot_pin(await cg.gpio_pin_expression(config[CONF_BOOT_PIN])))
     cg.add(var.set_source(config[CONF_SOURCE]))
     cg.add(var.set_flash_baud_rate(config[CONF_FLASH_BAUD_RATE]))
     if chip := config.get(CONF_SNIFFER_CHIP):

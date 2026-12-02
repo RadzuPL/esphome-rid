@@ -93,6 +93,15 @@ std::vector<uint8_t> flash_data_payload(const uint8_t *block, size_t len, uint32
   return d;
 }
 
+std::vector<uint8_t> write_reg_payload(uint32_t addr, uint32_t value, uint32_t mask, uint32_t delay_us) {
+  std::vector<uint8_t> d;
+  put_u32(d, addr);
+  put_u32(d, value);
+  put_u32(d, mask);
+  put_u32(d, delay_us);
+  return d;
+}
+
 std::vector<uint8_t> flash_md5_payload(uint32_t offset, uint32_t size) {
   std::vector<uint8_t> d;
   put_u32(d, offset);

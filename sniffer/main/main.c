@@ -12,6 +12,10 @@
 #include "esp_timer.h"
 #include "driver/gpio.h"
 #include "nvs_flash.h"
+#include "soc/soc.h"
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "soc/rtc_cntl_reg.h"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -46,6 +50,20 @@ static void send_hello(void)
                reset_reason());
 }
 
+// `download`: reboot into the ROM serial loader so the bridge can flash us
+// without EN/BOOT wires. The ROM keeps entering download mode on every reset
+// while FORCE_DOWNLOAD_BOOT is set; the bridge clears it when it is done.
+static void enter_download_mode(void)
+{
+#if CONFIG_IDF_TARGET_ESP32S3
+    vTaskDelay(pdMS_TO_TICKS(20));
+    REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+    esp_restart();
+#else
+    // ESP32-C6: not implemented; the bridge needs the EN/BOOT wires.
+#endif
+}
+
 // Commands from the bridge. Matching on the type string is enough for the
 // handful of commands we have; `cfg` will get a real parser when it exists.
 static void cmd_task(void *arg)
@@ -56,6 +74,8 @@ static void cmd_task(void *arg)
             proto_send("pong", "%s", "");
         } else if (strstr(json, "\"t\":\"info\"")) {
             send_hello();
+        } else if (strstr(json, "\"t\":\"download\"")) {
+            enter_download_mode();
         } else if (strstr(json, "\"t\":\"reboot\"")) {
             vTaskDelay(pdMS_TO_TICKS(50));
             esp_restart();
@@ -102,17 +122,20 @@ void app_main(void)
         tracker_tick();
         int64_t now = esp_timer_get_time();
         if (now >= next_stat) {
+            // fw/chip/board ride along so a bridge that missed `hello` (it was
+            // still booting, or its `info` never got through) still learns them.
             proto_send("stat",
                        "\"up\":%lld,\"drones\":%d,\"rx\":{\"wifi_beacon\":%lu,\"wifi_nan\":%lu,"
                        "\"ble_legacy\":%lu,\"ble_lr\":%lu},\"raw\":{\"wifi_mgmt\":%lu,\"ble_adv\":%lu},"
-                       "\"heap\":%lu",
+                       "\"heap\":%lu,\"fw\":\"%s\",\"chip\":\"%s\",\"board\":\"%s\"",
                        now / 1000000, tracker_count(),
                        (unsigned long)tracker_rx_count(RID_SRC_WIFI_BEACON),
                        (unsigned long)tracker_rx_count(RID_SRC_WIFI_NAN),
                        (unsigned long)tracker_rx_count(RID_SRC_BLE_LEGACY),
                        (unsigned long)tracker_rx_count(RID_SRC_BLE_LR),
                        (unsigned long)wifi_rx_mgmt_count(), (unsigned long)ble_rx_adv_count(),
-                       (unsigned long)esp_get_free_heap_size());
+                       (unsigned long)esp_get_free_heap_size(),
+                       esp_app_get_description()->version, CONFIG_IDF_TARGET, RID_BOARD);
             next_stat = now + 10 * 1000000;
         }
         vTaskDelay(pdMS_TO_TICKS(100));

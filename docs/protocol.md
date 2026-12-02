@@ -92,8 +92,11 @@ Fields the drone has not sent yet are omitted, not zero.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344}
+ "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344,"fw":"0.1.3","chip":"esp32s3","board":"generic"}
 ```
+
+`fw`, `chip` and `board` (since 0.1.3) repeat the identity from `hello`, so a
+bridge that missed `hello` still learns the sniffer version within 10 s.
 
 `rx` counts decoded Remote ID frames per transport. `raw` counts everything the
 radios saw (Wi-Fi management frames, complete BLE advertising reports), Remote ID
@@ -106,6 +109,7 @@ but `rx` does not, nothing nearby sends Remote ID that the sniffer can decode.
 |---|---|
 | `{"t":"ping","s":n}` | Sniffer answers `{"t":"pong","s":m}` |
 | `{"t":"info","s":n}` | Sniffer sends `hello` again (a bridge that restarted later learns fw, chip and board) |
+| `{"t":"download","s":n}` | ESP32-S3 only (0.1.3+): reboots into the ROM serial loader (sets `FORCE_DOWNLOAD_BOOT`); the bridge clears the flag when it is done |
 | `{"t":"reboot","s":n}` | Software restart |
 | `{"t":"cfg","s":n, ...}` | Runtime config (reserved for: channel plan, RSSI floor, enabled transports) |
 
@@ -123,13 +127,19 @@ The sniffer has no OTA code. The bridge updates it through the ROM bootloader
 3. **First download:** the image is streamed and hashed. If the SHA-256 or
    size does not match the manifest, the update stops before the sniffer is
    touched.
-4. The bridge holds BOOT low, pulses EN and syncs with the ROM loader. It
+4. An ESP32-S3 sniffer gets `download` and reboots into its ROM loader; with
+   EN/BOOT wired (or if that fails) the bridge holds BOOT low and pulses EN
+   instead. Then it syncs with the ROM loader. It
    checks the chip ID against the image (`GET_SECURITY_INFO`), switches to
    460800 baud, erases and **downloads a second time**, writing 1 KB blocks
    (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`).
 5. The ROM's MD5 of the written region must equal the MD5 of the bytes sent.
-6. The bridge releases BOOT, pulses EN and asks for `hello`; the entity shows
-   the new version.
+6. The bridge clears `FORCE_DOWNLOAD_BOOT` (S3), resets the sniffer (EN pulse,
+   or an RTC system reset through the ROM's `WRITE_REG` without wires) and
+   asks for `hello`; the entity shows the new version.
+
+Without EN/BOOT a sniffer whose app no longer starts cannot be reached from
+the bridge; flash it over USB once (see docs/testing.md).
 
 A 4 MB bridge cannot stage a 0.85 MB image next to two ESPHome OTA slots,
 hence the two downloads. A failed transfer leaves the ROM loader intact: press
@@ -243,8 +253,11 @@ Pola, których dron jeszcze nie wysłał, są pomijane, a nie zerowane.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344}
+ "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344,"fw":"0.1.3","chip":"esp32s3","board":"generic"}
 ```
+
+`fw`, `chip` i `board` (od 0.1.3) powtarzają tożsamość z `hello`, więc bridge,
+który przegapił `hello`, i tak pozna wersję sniffera w ciągu 10 s.
 
 `rx` liczy zdekodowane ramki Remote ID dla każdego transportu. `raw` liczy wszystko,
 co radio zobaczyło (ramki zarządzające Wi-Fi, pełne raporty rozgłoszeń BLE), Remote ID
@@ -257,6 +270,7 @@ nie, w pobliżu nikt nie nadaje Remote ID, które sniffer potrafi zdekodować.
 |---|---|
 | `{"t":"ping","s":n}` | Sniffer odpowiada `{"t":"pong","s":m}` |
 | `{"t":"info","s":n}` | Sniffer wysyła ponownie `hello` (bridge zrestartowany później poznaje fw, chip i płytkę) |
+| `{"t":"download","s":n}` | Tylko ESP32-S3 (0.1.3+): restart do bootloadera ROM (ustawia `FORCE_DOWNLOAD_BOOT`); bridge kasuje tę flagę po zakończeniu |
 | `{"t":"reboot","s":n}` | Programowy restart |
 | `{"t":"cfg","s":n, ...}` | Konfiguracja w locie (zarezerwowane: plan kanałów, próg RSSI, włączone transporty) |
 
@@ -274,15 +288,20 @@ Sniffer nie ma kodu OTA. Bridge aktualizuje go przez bootloader ROM
 3. **Pierwsze pobranie:** obraz idzie strumieniem przez SHA-256. Jeśli hash
    albo rozmiar nie zgadza się z manifestem, aktualizacja kończy się, zanim
    sniffer zostanie dotknięty.
-4. Bridge trzyma BOOT nisko, podaje impuls na EN i synchronizuje się
-   z bootloaderem ROM. Sprawdza ID układu względem obrazu
+4. Sniffer ESP32-S3 dostaje `download` i sam restartuje się do bootloadera
+   ROM; przy podłączonych EN/BOOT (albo gdy to się nie uda) bridge trzyma BOOT
+   nisko i podaje impuls na EN. Potem synchronizuje się z bootloaderem ROM. Sprawdza ID układu względem obrazu
    (`GET_SECURITY_INFO`), przechodzi na 460800 bodów, kasuje flash i **pobiera
    obraz drugi raz**, zapisując bloki po 1 KB
    (`esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, offset `0x0`).
 5. MD5 zapisanego obszaru policzone przez ROM musi się zgadzać z MD5
    wysłanych bajtów.
-6. Bridge zwalnia BOOT, podaje impuls na EN i prosi o `hello`; encja pokazuje
-   nową wersję.
+6. Bridge kasuje `FORCE_DOWNLOAD_BOOT` (S3), resetuje sniffer (impuls na EN
+   albo, bez przewodów, reset systemu przez rejestr RTC komendą `WRITE_REG`
+   ROM-u) i prosi o `hello`; encja pokazuje nową wersję.
+
+Bez EN/BOOT sniffera, którego aplikacja już nie startuje, bridge nie
+dosięgnie; wtedy trzeba go raz wgrać po USB (docs/testing.md).
 
 Bridge z 4 MB flasha nie zmieści obrazu 0,85 MB obok dwóch slotów OTA
 ESPHome, stąd dwa pobrania. Nieudany transfer zostawia bootloader ROM

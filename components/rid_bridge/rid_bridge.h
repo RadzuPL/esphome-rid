@@ -7,6 +7,7 @@
 
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
+#include "esphome/core/hal.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -30,6 +31,7 @@ class RidBridge : public Component, public uart::UARTDevice {
   void set_drone_count_sensor(sensor::Sensor *s) { this->drone_count_ = s; }
   void set_version_text_sensor(text_sensor::TextSensor *s) { this->version_ = s; }
   void set_online_binary_sensor(binary_sensor::BinarySensor *s) { this->online_ = s; }
+  void set_frames_bad_sensor(sensor::Sensor *s) { this->frames_bad_sensor_ = s; }
 
   void add_on_drone_callback(std::function<void(std::string)> &&cb) { this->drone_cb_.add(std::move(cb)); }
   void add_on_lost_callback(std::function<void(std::string)> &&cb) { this->lost_cb_.add(std::move(cb)); }
@@ -37,7 +39,7 @@ class RidBridge : public Component, public uart::UARTDevice {
   // Sends a framed command, e.g. send_command("ping").
   void send_command(const std::string &type);
 
-  // What the sniffer reported in its last `hello` (empty until then).
+  // What the sniffer reported in its last `hello` or `stat` (empty until then).
   const std::string &sniffer_fw() const { return this->fw_; }
   const std::string &sniffer_chip() const { return this->chip_; }
   const std::string &sniffer_board() const { return this->board_; }
@@ -47,6 +49,10 @@ class RidBridge : public Component, public uart::UARTDevice {
   void set_paused(bool paused) { this->paused_.store(paused); }
   bool is_paused() const { return this->paused_.load(); }
   uart::UARTComponent *get_uart() { return this->parent_; }
+  static constexpr uint32_t ONLINE_TIMEOUT_MS = 30000;  // `stat` comes every 10 s
+  bool is_sniffer_online() const {
+    return this->last_rx_ms_ != 0 && millis() - this->last_rx_ms_ < ONLINE_TIMEOUT_MS;
+  }
 
  protected:
   void handle_line_(const std::string &line);
@@ -70,6 +76,7 @@ class RidBridge : public Component, public uart::UARTDevice {
   sensor::Sensor *drone_count_{nullptr};
   text_sensor::TextSensor *version_{nullptr};
   binary_sensor::BinarySensor *online_{nullptr};
+  sensor::Sensor *frames_bad_sensor_{nullptr};
 
   CallbackManager<void(std::string)> drone_cb_;
   CallbackManager<void(std::string)> lost_cb_;
