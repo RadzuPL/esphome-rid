@@ -19,6 +19,7 @@ enum Cmd : uint8_t {
   FLASH_DATA = 0x03,
   FLASH_END = 0x04,
   SYNC = 0x08,
+  WRITE_REG = 0x09,
   READ_REG = 0x0A,
   SPI_SET_PARAMS = 0x0B,
   SPI_ATTACH = 0x0D,
@@ -38,6 +39,13 @@ static const uint8_t CHECKSUM_SEED = 0xEF;
 // Chip IDs reported by GET_SECURITY_INFO (ESP32-S2 and later ROMs).
 static const uint32_t CHIP_ID_ESP32S3 = 9;
 static const uint32_t CHIP_ID_ESP32C6 = 13;
+
+// ESP32-S3 RTC registers used to enter/leave download mode without EN/BOOT
+// wires (same addresses esptool uses).
+static const uint32_t S3_RTC_CNTL_OPTIONS0_REG = 0x60008000;  // bit 31: SW_SYS_RST
+static const uint32_t S3_RTC_CNTL_SW_SYS_RST = 1u << 31;
+static const uint32_t S3_RTC_CNTL_OPTION1_REG = 0x6000812C;  // bit 0: FORCE_DOWNLOAD_BOOT
+static const uint32_t S3_RTC_CNTL_FORCE_DOWNLOAD_BOOT = 1u << 0;
 
 uint8_t checksum(const uint8_t *data, size_t len);
 
@@ -59,6 +67,8 @@ std::vector<uint8_t> flash_begin_payload(uint32_t size, uint32_t offset, bool en
 std::vector<uint8_t> flash_data_payload(const uint8_t *block, size_t len, uint32_t seq, uint32_t &cks);
 std::vector<uint8_t> flash_md5_payload(uint32_t offset, uint32_t size);
 std::vector<uint8_t> change_baud_payload(uint32_t new_baud);
+// WRITE_REG: *addr = (*addr & ~mask) | (value & mask), then waits delay_us.
+std::vector<uint8_t> write_reg_payload(uint32_t addr, uint32_t value, uint32_t mask, uint32_t delay_us = 0);
 
 // Incremental SLIP decoder: feed bytes, get complete packets.
 class SlipDecoder {

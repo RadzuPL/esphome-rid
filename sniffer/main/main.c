@@ -12,6 +12,10 @@
 #include "esp_timer.h"
 #include "driver/gpio.h"
 #include "nvs_flash.h"
+#include "soc/soc.h"
+#if CONFIG_IDF_TARGET_ESP32S3
+#include "soc/rtc_cntl_reg.h"
+#endif
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -46,6 +50,20 @@ static void send_hello(void)
                reset_reason());
 }
 
+// `download`: reboot into the ROM serial loader so the bridge can flash us
+// without EN/BOOT wires. The ROM keeps entering download mode on every reset
+// while FORCE_DOWNLOAD_BOOT is set; the bridge clears it when it is done.
+static void enter_download_mode(void)
+{
+#if CONFIG_IDF_TARGET_ESP32S3
+    vTaskDelay(pdMS_TO_TICKS(20));
+    REG_WRITE(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+    esp_restart();
+#else
+    // ESP32-C6: not implemented; the bridge needs the EN/BOOT wires.
+#endif
+}
+
 // Commands from the bridge. Matching on the type string is enough for the
 // handful of commands we have; `cfg` will get a real parser when it exists.
 static void cmd_task(void *arg)
@@ -56,6 +74,8 @@ static void cmd_task(void *arg)
             proto_send("pong", "%s", "");
         } else if (strstr(json, "\"t\":\"info\"")) {
             send_hello();
+        } else if (strstr(json, "\"t\":\"download\"")) {
+            enter_download_mode();
         } else if (strstr(json, "\"t\":\"reboot\"")) {
             vTaskDelay(pdMS_TO_TICKS(50));
             esp_restart();

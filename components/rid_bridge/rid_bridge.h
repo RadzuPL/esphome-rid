@@ -7,6 +7,7 @@
 
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
+#include "esphome/core/hal.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -48,6 +49,10 @@ class RidBridge : public Component, public uart::UARTDevice {
   void set_paused(bool paused) { this->paused_.store(paused); }
   bool is_paused() const { return this->paused_.load(); }
   uart::UARTComponent *get_uart() { return this->parent_; }
+  static constexpr uint32_t ONLINE_TIMEOUT_MS = 30000;  // `stat` comes every 10 s
+  bool is_sniffer_online() const {
+    return this->last_rx_ms_ != 0 && millis() - this->last_rx_ms_ < ONLINE_TIMEOUT_MS;
+  }
 
  protected:
   void handle_line_(const std::string &line);

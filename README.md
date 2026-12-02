@@ -94,20 +94,23 @@ in automations.
 
 ### Sniffer updates from Home Assistant
 
-Wire the bridge to the sniffer's EN and BOOT pins
-([docs/hardware.md](docs/hardware.md)) and add:
+An ESP32-S3 sniffer (firmware 0.1.3 or later) reboots into its ROM loader
+when the bridge asks, so only the UART wires are needed. EN and BOOT wires
+([docs/hardware.md](docs/hardware.md)) are optional: they are required for an
+ESP32-C6 sniffer and for recovering a sniffer whose app no longer starts
+(otherwise that takes USB). Add:
 
 ```yaml
 http_request:
   verify_ssl: true
-  buffer_size_rx: 2048   # GitHub's download redirect has a long header
+  buffer_size_rx: 6144   # GitHub sends a ~4.2 KB Content-Security-Policy header
   timeout: 10s
 
 update:
   - platform: rid_bridge
     name: Sniffer firmware update
-    en_pin: GPIO25
-    boot_pin: GPIO26
+    # en_pin: GPIO25     # optional for an ESP32-S3 sniffer, see above
+    # boot_pin: GPIO26
     # source: manifest URL, default: latest release of RadzuPL/esphome-rid
     # flash_baud_rate: 460800
     # sniffer_chip: esp32s3    # only to recover a sniffer that never says hello
@@ -225,8 +228,11 @@ zdarzenie `esphome.rid_drone` zawiera JSON drona (patrz
 
 #### Aktualizacja sniffera z Home Assistant
 
-Połącz bridge z pinami EN i BOOT sniffera
-([docs/hardware.md](docs/hardware.md#wersja-polska)) i dodaj bloki
+Sniffer ESP32-S3 (firmware 0.1.3 lub nowszy) sam restartuje się do bootloadera
+ROM na polecenie bridge'a, więc wystarczą przewody UART. Przewody EN i BOOT
+([docs/hardware.md](docs/hardware.md#wersja-polska)) są opcjonalne: potrzebne
+dla sniffera ESP32-C6 i do ratowania sniffera, którego aplikacja już nie
+startuje (bez nich zostaje USB). Dodaj bloki
 `http_request` oraz `update` z wersji angielskiej powyżej. Home Assistant
 pokaże encję aktualizacji. *Zainstaluj* pobiera obraz, sprawdza go
 z manifestem release'u, wgrywa przez bootloader ROM i weryfikuje; szczegóły

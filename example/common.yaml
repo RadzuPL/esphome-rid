@@ -68,6 +68,8 @@ http_request:
 update:
   - platform: rid_bridge
     name: Sniffer firmware update
+    # EN/BOOT are optional for an ESP32-S3 sniffer (it enters its ROM loader on
+    # command); needed for an ESP32-C6 sniffer and for remote recovery.
     en_pin: ${sniffer_en}
     boot_pin: ${sniffer_boot}
 

@@ -72,10 +72,13 @@ std::string asset_url(const std::string &source, const std::string &version, con
 
 void RidSnifferUpdate::setup() {
   this->update_info_.title = "esphome-rid sniffer";
-  this->en_->setup();
-  this->boot_->setup();
-  this->en_->pin_mode(gpio::FLAG_INPUT);  // released: the sniffer runs normally
-  this->boot_->pin_mode(gpio::FLAG_INPUT);
+  // Released (high impedance): the sniffer runs normally. Both wires are optional.
+  for (InternalGPIOPin *pin : {this->en_, this->boot_}) {
+    if (pin != nullptr) {
+      pin->setup();
+      pin->pin_mode(gpio::FLAG_INPUT);
+    }
+  }
   this->parent_->add_on_hello_callback([this]() { this->refresh_state_(); });
   // First check once the network is up (the poll interval is hours).
   this->set_interval("first_check", 15000, [this]() {
@@ -92,6 +95,8 @@ void RidSnifferUpdate::dump_config() {
   ESP_LOGCONFIG(TAG, "  Flash baud rate: %u", static_cast<unsigned>(this->flash_baud_));
   LOG_PIN("  EN pin: ", this->en_);
   LOG_PIN("  BOOT pin: ", this->boot_);
+  if (this->en_ == nullptr || this->boot_ == nullptr)
+    ESP_LOGCONFIG(TAG, "  No EN/BOOT wires: ESP32-S3 sniffers enter the loader on command");
   if (!this->fallback_chip_.empty())
     ESP_LOGCONFIG(TAG, "  Fallback target: %s/%s", this->fallback_chip_.c_str(), this->fallback_board_.c_str());
 }
@@ -321,8 +326,24 @@ void RidSnifferUpdate::flash_task_(void *arg) {
     self->parent_->set_paused(true);
     uint32_t chip_id = 0;
     uint32_t want_id = chip_id_for(job->chip);
-    if (!loader.enter_and_sync()) {
-      job->error = "sniffer ROM loader not reachable (EN/BOOT wiring?)";
+    // An ESP32-S3 sniffer reboots itself into the ROM loader on `download`
+    // (FORCE_DOWNLOAD_BOOT), so no EN/BOOT wires are needed. The wires stay a
+    // fallback, and the only way into a sniffer that no longer runs its app.
+    bool soft = false;
+    bool in_loader = false;
+    if (want_id == rom::CHIP_ID_ESP32S3 && self->parent_->is_sniffer_online()) {
+      ESP_LOGI(TAG, "Asking the sniffer to reboot into its ROM loader");
+      self->parent_->send_command("download");
+      delay(500);
+      in_loader = soft = loader.sync(20);
+    }
+    if (!in_loader && loader.has_pins()) {
+      ESP_LOGI(TAG, "Resetting the sniffer into its ROM loader with EN/BOOT");
+      in_loader = loader.enter_by_pins();
+    }
+    if (!in_loader) {
+      job->error = loader.has_pins() ? "sniffer ROM loader not reachable (EN/BOOT wiring?)"
+                                     : "sniffer did not enter its ROM loader (bridge TX -> sniffer RX?)";
     } else if (!loader.read_chip_id(chip_id) || (want_id != 0 && chip_id != want_id)) {
       ESP_LOGE(TAG, "Chip ID %u, expected %u for %s", static_cast<unsigned>(chip_id),
                static_cast<unsigned>(want_id), job->chip.c_str());
@@ -341,7 +362,8 @@ void RidSnifferUpdate::flash_task_(void *arg) {
       ESP_LOGE(TAG, "Flash MD5 %s, expected %s", rom_md5, md5_hex);
       job->error = "flash verification failed; retry";
     }
-    loader.reset_to_app(RUN_BAUD);
+    if (in_loader)
+      loader.reset_to_app(RUN_BAUD, soft);
     self->parent_->set_paused(false);
   }
 
