@@ -55,6 +55,7 @@ class RidSnifferUpdate : public update::UpdateEntity, public PollingComponent, p
   void target_(std::string &chip, std::string &board) const;
   void set_progress_(float p);
   void refresh_state_();
+  void schedule_retry_(uint32_t ms);
   void finish_(const char *error);
 
   http_request::HttpRequestComponent *http_{nullptr};

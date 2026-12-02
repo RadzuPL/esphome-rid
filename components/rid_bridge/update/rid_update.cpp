@@ -214,7 +214,7 @@ void RidSnifferUpdate::check_task_(void *arg) {
       self->retry_ms_ = retry;
       ESP_LOGW(TAG, "Check failed: %s; retrying in %u s", job->error.c_str(), static_cast<unsigned>(retry / 1000));
       self->status_set_warning();
-      self->set_timeout("retry_check", retry, [self]() { self->update(); });
+      self->schedule_retry_(retry);
     } else {
       self->retry_ms_ = 0;
       self->status_clear_warning();
@@ -231,6 +231,18 @@ void RidSnifferUpdate::check_task_(void *arg) {
     delete job;
   });
   vTaskDelete(nullptr);
+}
+
+// Retries a failed check; while the network is down it waits another round
+// instead of dropping the retry.
+void RidSnifferUpdate::schedule_retry_(uint32_t ms) {
+  this->set_timeout("retry_check", ms, [this, ms]() {
+    if (network::is_connected()) {
+      this->update();
+    } else {
+      this->schedule_retry_(ms);
+    }
+  });
 }
 
 void RidSnifferUpdate::perform(bool force) {
