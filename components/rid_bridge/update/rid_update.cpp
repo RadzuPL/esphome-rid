@@ -96,7 +96,7 @@ void RidSnifferUpdate::dump_config() {
   LOG_PIN("  EN pin: ", this->en_);
   LOG_PIN("  BOOT pin: ", this->boot_);
   if (this->en_ == nullptr || this->boot_ == nullptr)
-    ESP_LOGCONFIG(TAG, "  No EN/BOOT wires: ESP32-S3 sniffers enter the loader on command");
+    ESP_LOGCONFIG(TAG, "  EN and BOOT not both set: no reset by wire; ESP32-S3 sniffers enter the loader on command");
   if (!this->fallback_chip_.empty())
     ESP_LOGCONFIG(TAG, "  Fallback target: %s/%s", this->fallback_chip_.c_str(), this->fallback_board_.c_str());
 }
