@@ -57,7 +57,7 @@ static void enter_download_mode(void)
 {
 #if CONFIG_IDF_TARGET_ESP32S3
     vTaskDelay(pdMS_TO_TICKS(20));
-    REG_WRITE(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
+    REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
     esp_restart();
 #else
     // ESP32-C6: not implemented; the bridge needs the EN/BOOT wires.
