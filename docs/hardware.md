@@ -118,10 +118,15 @@ before touching the sniffer.
 
 On most devkits the sniffer's UART0 (S3: GPIO43 TX, GPIO44 RX) is also wired
 to the onboard USB-UART chip (CP2102, CH340, CH343). The bridge connects in
-parallel. With USB unplugged that chip is unpowered and usually stays out of
-the way. If the bridge sees no `hello`, the chip's TX output is loading the
-sniffer's RX line. Remove the series resistor between that TX output and
-GPIO44, or lift the pin.
+parallel. On many devkits the 5 V header pin feeds the same rail as USB, so
+the chip stays powered even with USB unplugged, and its TX output then fights
+the bridge on the sniffer's RX line. Typical symptom: the sniffer is online
+(sniffer → bridge works) but its firmware version stays unknown, because the
+bridge's `info` request never arrives; the sniffer updater fails the same way.
+Quick check: press RST on the sniffer while the bridge runs. If the version
+appears right after, only the bridge → sniffer direction is broken. Fix:
+remove the series resistor between the USB chip's TX output and GPIO44, or
+lift that pin.
 
 ### ESP32-S3 camera boards as the sniffer
 
@@ -167,6 +172,33 @@ Before you reflow anything:
   needs it low.
 - The ground pad needs hot air or a hot plate. A soldering iron alone will
   not do.
+
+### Stacking the two devkits ("sandwich")
+
+When the bridge devkit and the S3-on-WROOM-32 sniffer devkit are stacked on
+header pins, every joined pin ties one bridge GPIO to one sniffer GPIO. With a
+WROOM-32 devkit on both sides and these twelve pins joined, the mapping is
+(same datasheet tables as above, not checked on a board):
+
+| Header label | Bridge (ESP32) | Sniffer (S3 module) |
+|---|---|---|
+| IO36, IO39, IO34, IO35 | GPIO36, 39, 34, 35 (input only) | GPIO4, 5, 6, 7 |
+| IO32, IO33, IO27 | GPIO32, 33, 27 | GPIO15, 16, 8 |
+| IO23, IO22 | GPIO23, 22 | GPIO1, 2 |
+| IO21, IO19, IO18 | GPIO21, 19, 18 | GPIO42, 40, 39 |
+
+Nothing needs to move. Neither firmware drives any of these pins: they stay
+inputs on both sides, and none of them is a strapping pin on either chip. The
+link itself (GPIO17/16, EN on GPIO25, BOOT on GPIO26 on the bridge; RXD0,
+TXD0, EN, IO0 on the sniffer) does not use any joined position and still
+goes over wires, because the ROM bootloader only talks on UART0.
+
+Rules for later changes:
+
+- Do not use these twelve pins for anything on the bridge (sensors, LEDs). If
+  you need one, cut that header pin between the boards first.
+- Never join the header positions IO4, IO16 and IO17. On the sniffer side they
+  are the octal PSRAM lines (GPIO35-37).
 
 ## Antennas
 
@@ -306,10 +338,15 @@ przechować obraz, zanim dotknie sniffera.
 
 Na większości devkitów UART0 sniffera (S3: GPIO43 TX, GPIO44 RX) jest też
 podłączony do układu USB-UART na płytce (CP2102, CH340, CH343). Bridge wpina
-się równolegle. Po odłączeniu USB ten układ jest bez zasilania i zwykle nie
-przeszkadza. Jeśli bridge nie widzi `hello`, wyjście TX tego układu obciąża
-linię RX sniffera. Wylutuj rezystor szeregowy między tym wyjściem a GPIO44
-albo podnieś nóżkę.
+się równolegle. Na wielu devkitach pin 5 V z goldpinów zasila tę samą szynę co
+USB, więc układ ma zasilanie także bez kabla USB, a jego wyjście TX walczy
+z bridge'em na linii RX sniffera. Typowy objaw: sniffer jest online (kierunek
+sniffer → bridge działa), ale wersja firmware zostaje nieznana, bo zapytanie
+`info` z bridge'a nie dochodzi; updater sniffera pada z tego samego powodu.
+Szybki test: naciśnij RST na snifferze przy działającym bridge'u. Jeśli wersja
+zaraz się pojawi, zepsuty jest tylko kierunek bridge → sniffer. Naprawa:
+wylutuj rezystor szeregowy między wyjściem TX układu USB a GPIO44 albo podnieś
+tę nóżkę.
 
 #### Płytki ESP32-S3 z kamerą jako sniffer
 
@@ -353,6 +390,34 @@ Zanim cokolwiek przelutujesz:
   IO46 do masy. To nieszkodliwe: IO46 domyślnie jest ściągnięty w dół, a tryb
   download i tak wymaga stanu niskiego.
 - Pad masy wymaga hot aira albo płyty grzewczej. Sama lutownica nie wystarczy.
+
+#### Dwa devkity na kanapkę
+
+Gdy devkit bridge'a i devkit sniffera (S3 na płytce od WROOM-32) są złożone na
+goldpinach, każdy wspólny pin łączy jeden GPIO bridge'a z jednym GPIO sniffera.
+Przy devkicie WROOM-32 po obu stronach i tych dwunastu połączonych pinach
+wygląda to tak (te same tabele z datasheetów co wyżej, bez sprawdzenia na
+płytce):
+
+| Opis na goldpinie | Bridge (ESP32) | Sniffer (moduł S3) |
+|---|---|---|
+| IO36, IO39, IO34, IO35 | GPIO36, 39, 34, 35 (tylko wejścia) | GPIO4, 5, 6, 7 |
+| IO32, IO33, IO27 | GPIO32, 33, 27 | GPIO15, 16, 8 |
+| IO23, IO22 | GPIO23, 22 | GPIO1, 2 |
+| IO21, IO19, IO18 | GPIO21, 19, 18 | GPIO42, 40, 39 |
+
+Niczego nie trzeba przenosić. Żaden z firmware'ów nie steruje tymi pinami:
+po obu stronach zostają wejściami i żaden nie jest pinem strapping na żadnym
+z układów. Samo łącze (po stronie bridge'a GPIO17/16, EN na GPIO25, BOOT na
+GPIO26; po stronie sniffera RXD0, TXD0, EN, IO0) nie korzysta z żadnej wspólnej
+pozycji i dalej idzie przewodami, bo bootloader ROM rozmawia tylko po UART0.
+
+Zasady na przyszłość:
+
+- Nie używaj tych dwunastu pinów na bridge'u do niczego (czujniki, LED-y).
+  Jeśli któryś jest potrzebny, najpierw przetnij ten goldpin między płytkami.
+- Nigdy nie łącz pozycji IO4, IO16 i IO17. Po stronie sniffera to linie
+  PSRAM octal (GPIO35-37).
 
 ### Anteny
 
