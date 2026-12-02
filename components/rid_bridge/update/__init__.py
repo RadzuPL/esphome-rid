@@ -17,6 +17,7 @@ from esphome.components.http_request import (
 )
 import esphome.config_validation as cv
 from esphome.const import CONF_SOURCE
+import esphome.final_validate as fv
 
 from .. import RidBridge, rid_bridge_ns
 
@@ -61,6 +62,26 @@ CONFIG_SCHEMA = (
     )
     .extend(cv.polling_component_schema("6h"))
 )
+
+# GitHub redirects every release download to a signed URL of ~900 characters.
+# esp_http_client builds the request line in buffer_size_tx and fails with
+# "HTTP_CLIENT: Out of buffer" when it does not fit (the default is 512).
+MIN_BUFFER_SIZE_TX = 1536
+CONF_BUFFER_SIZE_TX = "buffer_size_tx"
+
+
+def _final_validate(config):
+    http = fv.full_config.get().get("http_request", {})
+    tx = http.get(CONF_BUFFER_SIZE_TX, 512)
+    if tx < MIN_BUFFER_SIZE_TX:
+        raise cv.Invalid(
+            f"http_request {CONF_BUFFER_SIZE_TX} is {tx}; set it to at least "
+            f"{MIN_BUFFER_SIZE_TX} (GitHub's signed download URLs are ~900 characters)"
+        )
+    return config
+
+
+FINAL_VALIDATE_SCHEMA = _final_validate
 
 
 async def to_code(config):

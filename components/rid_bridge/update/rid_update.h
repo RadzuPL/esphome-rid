@@ -55,6 +55,7 @@ class RidSnifferUpdate : public update::UpdateEntity, public PollingComponent, p
   void target_(std::string &chip, std::string &board) const;
   void set_progress_(float p);
   void refresh_state_();
+  void schedule_retry_(uint32_t ms);
   void finish_(const char *error);
 
   http_request::HttpRequestComponent *http_{nullptr};
@@ -66,6 +67,7 @@ class RidSnifferUpdate : public update::UpdateEntity, public PollingComponent, p
   std::string fallback_board_{"generic"};
 
   Build build_;  // last manifest match; written on the main loop only
+  uint32_t retry_ms_{0};  // current back-off after a failed check, 0 = none
   std::atomic<bool> busy_{false};
 };
 
