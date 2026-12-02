@@ -103,7 +103,7 @@ ESP32-C6 sniffer and for recovering a sniffer whose app no longer starts
 ```yaml
 http_request:
   verify_ssl: true
-  buffer_size_rx: 6144   # GitHub sends a ~4.2 KB Content-Security-Policy header
+  buffer_size_tx: 2048   # required: GitHub redirects downloads to a ~900-character signed URL
   timeout: 10s
 
 update:
@@ -233,7 +233,9 @@ ROM na polecenie bridge'a, więc wystarczą przewody UART. Przewody EN i BOOT
 ([docs/hardware.md](docs/hardware.md#wersja-polska)) są opcjonalne: potrzebne
 dla sniffera ESP32-C6 i do ratowania sniffera, którego aplikacja już nie
 startuje (bez nich zostaje USB). Dodaj bloki
-`http_request` oraz `update` z wersji angielskiej powyżej. Home Assistant
+`http_request` oraz `update` z wersji angielskiej powyżej
+(`buffer_size_tx: 2048` jest wymagane: GitHub przekierowuje pobieranie na
+podpisany adres o długości ok. 900 znaków). Home Assistant
 pokaże encję aktualizacji. *Zainstaluj* pobiera obraz, sprawdza go
 z manifestem release'u, wgrywa przez bootloader ROM i weryfikuje; szczegóły
 w [docs/protocol.md](docs/protocol.md#aktualizacja-firmwareu).

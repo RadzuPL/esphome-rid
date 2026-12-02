@@ -66,6 +66,7 @@ class RidSnifferUpdate : public update::UpdateEntity, public PollingComponent, p
   std::string fallback_board_{"generic"};
 
   Build build_;  // last manifest match; written on the main loop only
+  uint32_t retry_ms_{0};  // current back-off after a failed check, 0 = none
   std::atomic<bool> busy_{false};
 };
 

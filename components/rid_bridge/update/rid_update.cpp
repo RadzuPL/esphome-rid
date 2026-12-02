@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "rid_update.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <string>
 
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
@@ -24,6 +26,9 @@ static const uint32_t RUN_BAUD = 115200;
 static const uint32_t MAX_MANIFEST = 16 * 1024;
 static const uint32_t MAX_IMAGE = 4 * 1024 * 1024;
 static const uint32_t TASK_STACK = 10 * 1024;  // TLS handshake runs on this stack
+// After a failed check: retry soon, then back off (the regular poll is hours).
+static const uint32_t RETRY_FIRST_MS = 60 * 1000;
+static const uint32_t RETRY_MAX_MS = 30 * 60 * 1000;
 
 namespace {
 
@@ -79,7 +84,12 @@ void RidSnifferUpdate::setup() {
       pin->pin_mode(gpio::FLAG_INPUT);
     }
   }
-  this->parent_->add_on_hello_callback([this]() { this->refresh_state_(); });
+  this->parent_->add_on_hello_callback([this]() {
+    this->refresh_state_();
+    // The manifest can only be matched once the sniffer's chip is known.
+    if (this->build_.version.empty() && network::is_connected())
+      this->update();
+  });
   // First check once the network is up (the poll interval is hours).
   this->set_interval("first_check", 15000, [this]() {
     if (network::is_connected()) {
@@ -118,7 +128,10 @@ void RidSnifferUpdate::refresh_state_() {
     return;
   this->update_info_.current_version = this->parent_->sniffer_fw();
   if (this->build_.version.empty()) {
-    this->state_ = update::UPDATE_STATE_UNKNOWN;
+    // No manifest yet (or every check failed). Home Assistant reads an empty
+    // latest version as "update available", so report the installed one.
+    this->update_info_.latest_version = this->update_info_.current_version;
+    this->state_ = update::UPDATE_STATE_NO_UPDATE;
   } else if (this->update_info_.current_version == this->build_.version) {
     this->state_ = update::UPDATE_STATE_NO_UPDATE;
   } else {
@@ -131,6 +144,7 @@ void RidSnifferUpdate::refresh_state_() {
 void RidSnifferUpdate::update() {
   if (!network::is_connected() || this->busy_.exchange(true))
     return;
+  this->cancel_timeout("retry_check");
   auto *job = new CheckJob();
   job->self = this;
   job->source = this->source_;
@@ -147,8 +161,11 @@ void RidSnifferUpdate::check_task_(void *arg) {
 
   std::string body;
   auto c = self->http_->get(job->source);
-  if (c == nullptr || c->status_code != 200) {
-    job->error = "manifest download failed";
+  if (c == nullptr) {
+    // esp_http_client logs the reason just above (e.g. "Out of buffer").
+    job->error = "manifest download failed (no connection, TLS or http_request buffer_size_tx too small)";
+  } else if (c->status_code != 200) {
+    job->error = "manifest download failed: HTTP " + std::to_string(c->status_code);
   } else {
     uint8_t buf[256];
     uint32_t last = millis();
@@ -193,9 +210,13 @@ void RidSnifferUpdate::check_task_(void *arg) {
     RidSnifferUpdate *self = job->self;
     self->busy_.store(false);
     if (!job->error.empty()) {
-      ESP_LOGW(TAG, "Check failed: %s", job->error.c_str());
+      uint32_t retry = self->retry_ms_ == 0 ? RETRY_FIRST_MS : std::min(self->retry_ms_ * 2, RETRY_MAX_MS);
+      self->retry_ms_ = retry;
+      ESP_LOGW(TAG, "Check failed: %s; retrying in %u s", job->error.c_str(), static_cast<unsigned>(retry / 1000));
       self->status_set_warning();
+      self->set_timeout("retry_check", retry, [self]() { self->update(); });
     } else {
+      self->retry_ms_ = 0;
       self->status_clear_warning();
       self->build_ = {job->version, job->url, job->sha256, job->size};
       self->update_info_.latest_version = job->version;
@@ -214,7 +235,8 @@ void RidSnifferUpdate::check_task_(void *arg) {
 
 void RidSnifferUpdate::perform(bool force) {
   if (this->build_.url.empty()) {
-    ESP_LOGW(TAG, "No release known yet; check first");
+    ESP_LOGW(TAG, "No release known yet (the last check failed, see above); checking now");
+    this->update();
     return;
   }
   if (this->state_ != update::UPDATE_STATE_AVAILABLE && !force)

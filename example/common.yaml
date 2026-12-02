@@ -58,13 +58,13 @@ rid_bridge:
         data:
           key: !lambda "return x;"
 
-# Downloads sniffer images from GitHub releases. Every GitHub response carries
-# a ~4.2 KB Content-Security-Policy header, and the redirect also has a ~0.9 KB
-# Location header. esp_http_client fails with "Out of buffer" if one header
-# line does not fit.
+# Downloads sniffer images from GitHub releases. GitHub redirects every
+# download to a signed URL of ~900 characters, and esp_http_client builds the
+# request line in buffer_size_tx: the default 512 fails with
+# "HTTP_CLIENT: Out of buffer". The updater refuses to compile below 1536.
 http_request:
   verify_ssl: true
-  buffer_size_rx: 6144
+  buffer_size_tx: 2048
   timeout: 10s
 
 update:
