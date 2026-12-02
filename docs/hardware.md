@@ -42,6 +42,24 @@ header pin; your board may print only the number.
   button pad in the same way. The camera stays unplugged.
 - UART runs at 115200 baud, 8N1, 3.3 V logic on both sides. No level shifter
   is needed.
+- **EN and BOOT through a transistor (recommended).** Wired straight to
+  GPIO25/26, the bridge pins hold the sniffer's EN low whenever the bridge is
+  unpowered (through the pin's protection diode), so the sniffer will not boot
+  or take a USB flash. Drive each line with a small N-MOSFET, the same trick
+  the devkits use for auto-reset: gate to GPIO25 (or 26) through 1 kΩ, 100 kΩ
+  gate to GND, source to GND, drain to the sniffer's EN (or IO0). An
+  unpowered bridge then leaves both lines alone. 2N7002 or BSS138 work; an
+  NPN (BC847, 2N3904) with 4.7 kΩ in the base works too. The transistor
+  inverts, so set `inverted: true` on both pins:
+
+  ```yaml
+  en_pin:
+    number: GPIO25
+    inverted: true
+  boot_pin:
+    number: GPIO26
+    inverted: true
+  ```
 
 ## Sniffer
 
@@ -232,6 +250,25 @@ nadrukowane przy goldpinie; Twoja płytka może mieć tylko sam numer.
   samo do padu przycisku RST albo BOOT. Kamera zostaje odpięta.
 - UART: 115200 bodów, 8N1, logika 3,3 V po obu stronach. Konwerter poziomów
   nie jest potrzebny.
+- **EN i BOOT przez tranzystor (zalecane).** Przy połączeniu wprost z
+  GPIO25/26 piny bridge'a trzymają EN sniffera w stanie niskim, gdy bridge
+  nie ma zasilania (przez diodę zabezpieczającą pinu). Sniffer wtedy nie
+  wystartuje i nie da się go wgrać po USB. Steruj każdą linią małym
+  N-MOSFET-em, tak jak robi to auto-reset na devkitach: bramka do GPIO25
+  (albo 26) przez 1 kΩ, 100 kΩ z bramki do GND, źródło do GND, dren do EN
+  (albo IO0) sniffera. Bridge bez zasilania zostawia wtedy obie linie
+  w spokoju. Pasuje 2N7002 albo BSS138; NPN (BC847, 2N3904) z 4,7 kΩ w bazie
+  też zadziała. Tranzystor odwraca logikę, więc ustaw `inverted: true` na obu
+  pinach:
+
+  ```yaml
+  en_pin:
+    number: GPIO25
+    inverted: true
+  boot_pin:
+    number: GPIO26
+    inverted: true
+  ```
 
 ### Sniffer
 

@@ -84,6 +84,9 @@ void proto_init(void)
     ESP_ERROR_CHECK(uart_param_config(PROTO_UART, &cfg));
     // Default UART0 pins (= ROM bootloader pins), so nothing to route.
     s_tx_lock = xSemaphoreCreateMutex();
+    // Taking UART0 over from the ROM puts a glitch byte on TX. End that line
+    // here so the first frame (`hello`) starts on a clean one.
+    uart_write_bytes(PROTO_UART, "\n", 1);
 }
 
 void proto_send(const char *type, const char *fmt, ...)

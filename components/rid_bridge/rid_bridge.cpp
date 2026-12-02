@@ -29,7 +29,13 @@ bool parse_frame(const std::string &line, std::string &json) {
   size_t len = line.size();
   while (len > 0 && (line[len - 1] == '\r' || line[len - 1] == '\n'))
     len--;
-  if (len < 7 || line[0] != '{' || line[len - 5] != '*')
+  // The S3 sniffer glitches one byte onto TX when the app takes UART0 over from
+  // the ROM, and that byte lands in front of the boot `hello`. Start at the
+  // first '{'; the CRC still rejects anything that is not a whole frame.
+  size_t start = line.find('{');
+  if (start == std::string::npos || start >= len)
+    return false;
+  if (len - start < 7 || line[len - 5] != '*')
     return false;
   uint16_t want = 0;
   for (size_t i = len - 4; i < len; i++) {
@@ -39,9 +45,9 @@ bool parse_frame(const std::string &line, std::string &json) {
       return false;
     want = static_cast<uint16_t>((want << 4) | v);
   }
-  if (crc16_ccitt_false(reinterpret_cast<const uint8_t *>(line.data()), len - 5) != want)
+  if (crc16_ccitt_false(reinterpret_cast<const uint8_t *>(line.data() + start), len - 5 - start) != want)
     return false;
-  json.assign(line, 0, len - 5);
+  json.assign(line, start, len - 5 - start);
   return true;
 }
 
@@ -88,7 +94,7 @@ void RidBridge::loop() {
 void RidBridge::handle_line_(const std::string &line) {
   std::string json;
   if (!parse_frame(line, json)) {
-    if (!line.empty() && line[0] == '{') {
+    if (line.find('{') != std::string::npos) {
       this->frames_bad_++;
       ESP_LOGD(TAG, "Bad frame (CRC or format): %.80s", line.c_str());
     } else {
