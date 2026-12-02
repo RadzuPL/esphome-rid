@@ -95,19 +95,30 @@ static bool save_center(bool clear, double lat, double lon)
     return err == ESP_OK;
 }
 
+static void set_center(double lat, double lon)
+{
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    s_lat0 = lat;
+    s_lon0 = lon;
+    xSemaphoreGive(s_lock);
+}
+
 static void handle_line(char *line)
 {
     double lat, lon, dist = 500;
-    if (strncmp(line, "pos", 3) != 0)
+    char cmd[8], arg[8];
+    if (sscanf(line, "%7s", cmd) != 1 || strcmp(cmd, "pos") != 0)
         return;
-    if (strstr(line, "clear") != NULL) {
-        save_center(true, 0, 0);
-        s_lat0 = CONFIG_RIDTB_CENTER_LAT_E7 / 1e7;
-        s_lon0 = CONFIG_RIDTB_CENTER_LON_E7 / 1e7;
+    if (sscanf(line, "%*s %7s", arg) == 1 && strcmp(arg, "clear") == 0) {
+        if (!save_center(true, 0, 0)) {
+            printf("\npos: clearing NVS failed\n");
+            return;
+        }
+        set_center(CONFIG_RIDTB_CENTER_LAT_E7 / 1e7, CONFIG_RIDTB_CENTER_LON_E7 / 1e7);
         printf("\npos: cleared, back to the built-in center\n");
         return;
     }
-    int n = sscanf(line + 3, "%lf %lf %lf", &lat, &lon, &dist);
+    int n = sscanf(line, "%*s %lf %lf %lf", &lat, &lon, &dist);
     if (n < 2 || lat < -85 || lat > 85 || lon < -180 || lon > 180 || dist < 0 || dist > 5000) {
         printf("\npos: usage `pos <lat> <lon> [distance_m]`, e.g. `pos 52.2297 21.0122`\n");
         return;
@@ -120,8 +131,7 @@ static void handle_line(char *line)
         printf("\npos: saving to NVS failed\n");
         return;
     }
-    s_lat0 = nlat;
-    s_lon0 = nlon;
+    set_center(nlat, nlon);
     printf("\npos: saved. The fake drone now circles %.0f m from that point, in a random direction.\n", dist);
 }
 
@@ -201,7 +211,9 @@ static void fill_static(void)
 
 static void update_location(void)
 {
+    xSemaphoreTake(s_lock, portMAX_DELAY);
     const double lat0 = s_lat0, lon0 = s_lon0;
+    xSemaphoreGive(s_lock);
     const double r = CONFIG_RIDTB_RADIUS_M, period_s = 60.0;
     double t = esp_timer_get_time() / 1e6;
     double a = 2 * M_PI * fmod(t, period_s) / period_s;

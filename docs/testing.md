@@ -133,7 +133,9 @@ pos 52.2297 21.0122
 ```
 
 The beacon moves that point 500 m in a random direction, stores only the
-result in NVS and keeps it across restarts (flashing a new image erases it).
+result in NVS and keeps it across restarts. Writing a release image at 0x0
+from the browser erases it (the image covers the NVS area); `idf.py flash`
+keeps it.
 The drone circles there, with the operator at the circle center. The point you
 typed is not stored. Options: `pos <lat> <lon> <distance_m>` (0 to 5000 m) and
 `pos clear` (back to the built-in center). Sending `pos` again picks a new
@@ -372,7 +374,8 @@ pos 52.2297 21.0122
 ```
 
 Nadajnik przesuwa ten punkt o 500 m w losowym kierunku, zapisuje w NVS tylko
-wynik i pamięta go po restarcie (wgranie nowego obrazu go kasuje). Dron krąży tam, a operator stoi w środku
+wynik i pamięta go po restarcie. Wgranie obrazu z release'u pod 0x0
+z przeglądarki go kasuje (obraz obejmuje obszar NVS), `idf.py flash` nie. Dron krąży tam, a operator stoi w środku
 okręgu. Wpisany punkt nie jest nigdzie zapisywany. Opcje: `pos <lat> <lon>
 <odległość_m>` (0 do 5000 m) oraz `pos clear` (powrót do wbudowanego środka).
 Ponowne `pos` losuje nowy kierunek. Można też ustawić środek w `menuconfig`
