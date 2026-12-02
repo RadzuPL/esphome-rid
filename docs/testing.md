@@ -122,9 +122,24 @@ idf.py menuconfig                # "RID test beacon": circle center, radius, cha
 idf.py build flash monitor
 ```
 
-Set the circle center to a point near you (degrees × 10⁷, e.g. `521234567` for
-52.1234567°). With the default 0/0 the drone flies in the Gulf of Guinea, which
-works but looks odd on a map.
+With the default 0/0 the drone flies in the Gulf of Guinea, which works but
+looks odd on a map. To fly it near you without putting your coordinates in any
+file or image (the released images also start at 0/0), send one line over the
+beacon's USB port, for example from the [Web Serial terminal in Chrome or
+Edge](https://googlechromelabs.github.io/serial-terminal/) at 115200 baud:
+
+```
+pos 52.2297 21.0122
+```
+
+The beacon moves that point 500 m in a random direction, stores only the
+result in NVS and keeps it across restarts. Writing a release image at 0x0
+from the browser erases it (the image covers the NVS area); `idf.py flash`
+keeps it.
+The drone circles there, with the operator at the circle center. The point you
+typed is not stored. Options: `pos <lat> <lon> <distance_m>` (0 to 5000 m) and
+`pos clear` (back to the built-in center). Sending `pos` again picks a new
+direction. Alternatively set the center in `menuconfig` (degrees × 10⁷).
 
 The monitor shows a warning line with the ID, channel and MAC. The beacon then:
 
@@ -347,9 +362,24 @@ idf.py menuconfig                # "RID test beacon": środek okręgu, promień,
 idf.py build flash monitor
 ```
 
-Ustaw środek okręgu na punkt w pobliżu (stopnie × 10⁷, np. `521234567` dla
-52,1234567°). Przy domyślnym 0/0 dron lata w Zatoce Gwinejskiej. Działa, ale
-na mapie wygląda dziwnie.
+Przy domyślnym 0/0 dron lata w Zatoce Gwinejskiej. Działa, ale na mapie
+wygląda dziwnie. Żeby latał w pobliżu, bez wpisywania współrzędnych do
+jakiegokolwiek pliku czy obrazu (obrazy z release'ów też startują od 0/0),
+wyślij jedną linię przez port USB nadajnika, np. z [terminala Web Serial
+w Chrome lub Edge](https://googlechromelabs.github.io/serial-terminal/),
+115200 bodów:
+
+```
+pos 52.2297 21.0122
+```
+
+Nadajnik przesuwa ten punkt o 500 m w losowym kierunku, zapisuje w NVS tylko
+wynik i pamięta go po restarcie. Wgranie obrazu z release'u pod 0x0
+z przeglądarki go kasuje (obraz obejmuje obszar NVS), `idf.py flash` nie. Dron krąży tam, a operator stoi w środku
+okręgu. Wpisany punkt nie jest nigdzie zapisywany. Opcje: `pos <lat> <lon>
+<odległość_m>` (0 do 5000 m) oraz `pos clear` (powrót do wbudowanego środka).
+Ponowne `pos` losuje nowy kierunek. Można też ustawić środek w `menuconfig`
+(stopnie × 10⁷).
 
 Monitor pokaże linię ostrzeżenia z ID, kanałem i adresem MAC. Potem nadajnik:
 
