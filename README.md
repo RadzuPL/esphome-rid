@@ -98,7 +98,7 @@ Wire the bridge to the sniffer's EN and BOOT pins
 ```yaml
 http_request:
   verify_ssl: true
-  buffer_size_rx: 2048   # GitHub's download redirect has a long header
+  buffer_size_rx: 6144   # GitHub sends a ~4.2 KB Content-Security-Policy header
   timeout: 10s
 
 update:
