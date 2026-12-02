@@ -150,6 +150,13 @@ appears right after, only the bridge → sniffer direction is broken. Fix:
 remove the series resistor between the USB chip's TX output and GPIO44, or
 lift that pin.
 
+The same happens, every time, when the pair is powered through the sniffer's
+USB port: the USB chip is then active and holds GPIO44. Confirmed on hardware
+(2026-12-02): the update from Home Assistant stopped at 25% (image downloaded,
+sniffer never entered its ROM loader) while powered from the sniffer's USB,
+and went through after moving the power to the bridge's USB. Power the pair
+from the bridge side, and plug the sniffer's USB only to flash it by hand.
+
 ### ESP32-S3 camera boards as the sniffer
 
 An "ESP32-S3-CAM" board with an ESP32-S3-WROOM-1U-N16R8 module works as a
@@ -392,6 +399,13 @@ Szybki test: naciśnij RST na snifferze przy działającym bridge'u. Jeśli wers
 zaraz się pojawi, zepsuty jest tylko kierunek bridge → sniffer. Naprawa:
 wylutuj rezystor szeregowy między wyjściem TX układu USB a GPIO44 albo podnieś
 tę nóżkę.
+
+To samo dzieje się zawsze, gdy zestaw jest zasilany przez USB sniffera: układ
+USB jest wtedy aktywny i trzyma GPIO44. Potwierdzone na sprzęcie (2026-12-02):
+aktualizacja z Home Assistant stawała na 25% (obraz pobrany, sniffer nie
+wchodził w bootloader ROM) przy zasilaniu z USB sniffera i przeszła po
+przepięciu zasilania na USB bridge'a. Zasilaj zestaw od strony bridge'a,
+a USB sniffera podłączaj tylko do ręcznego flashowania.
 
 #### Płytki ESP32-S3 z kamerą jako sniffer
 

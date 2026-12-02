@@ -214,10 +214,13 @@ void RidSnifferUpdate::check_task_(void *arg) {
       self->retry_ms_ = retry;
       ESP_LOGW(TAG, "Check failed: %s; retrying in %u s", job->error.c_str(), static_cast<unsigned>(retry / 1000));
       self->status_set_warning();
+      self->update_info_.summary = "Release check failed: " + job->error;
       self->schedule_retry_(retry);
     } else {
       self->retry_ms_ = 0;
       self->status_clear_warning();
+      if (self->update_info_.summary.rfind("Release check failed", 0) == 0)
+        self->update_info_.summary.clear();
       self->build_ = {job->version, job->url, job->sha256, job->size};
       self->update_info_.latest_version = job->version;
       self->update_info_.firmware_url = job->url;
@@ -377,7 +380,7 @@ void RidSnifferUpdate::flash_task_(void *arg) {
     }
     if (!in_loader) {
       job->error = loader.has_pins() ? "sniffer ROM loader not reachable (EN/BOOT wiring?)"
-                                     : "sniffer did not enter its ROM loader (bridge TX -> sniffer RX?)";
+                                     : "sniffer did not enter its ROM loader; is the bridge -> sniffer RX line blocked? (docs/hardware.md, shared UART0)";
     } else if (!loader.read_chip_id(chip_id) || (want_id != 0 && chip_id != want_id)) {
       ESP_LOGE(TAG, "Chip ID %u, expected %u for %s", static_cast<unsigned>(chip_id),
                static_cast<unsigned>(want_id), job->chip.c_str());
@@ -417,8 +420,11 @@ void RidSnifferUpdate::finish_(const char *error) {
   if (error != nullptr) {
     ESP_LOGE(TAG, "Sniffer update failed: %s", error);
     this->status_set_error();
+    // Shown as the release summary in the Home Assistant update dialog.
+    this->update_info_.summary = std::string("Last update failed: ") + error;
   } else {
     this->status_clear_error();
+    this->update_info_.summary.clear();
     // The new `hello` updates current_version; ask for it in case the boot one was missed.
     this->set_timeout("rid_info", 3000, [this]() { this->parent_->send_command("info"); });
   }
