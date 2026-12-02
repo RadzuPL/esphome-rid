@@ -45,6 +45,8 @@ rid_bridge:
     name: Sniffer firmware
   sniffer_online:
     name: Sniffer online
+  frames_bad:
+    name: Bad frames
   on_drone:
     - homeassistant.event:
         event: esphome.rid_drone

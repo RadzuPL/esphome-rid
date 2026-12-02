@@ -92,8 +92,11 @@ Fields the drone has not sent yet are omitted, not zero.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344}
+ "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344,"fw":"0.1.3","chip":"esp32s3","board":"generic"}
 ```
+
+`fw`, `chip` and `board` (since 0.1.3) repeat the identity from `hello`, so a
+bridge that missed `hello` still learns the sniffer version within 10 s.
 
 `rx` counts decoded Remote ID frames per transport. `raw` counts everything the
 radios saw (Wi-Fi management frames, complete BLE advertising reports), Remote ID
@@ -243,8 +246,11 @@ Pola, których dron jeszcze nie wysłał, są pomijane, a nie zerowane.
 
 ```json
 {"t":"stat","s":44,"up":3600,"drones":1,"rx":{"wifi_beacon":0,"wifi_nan":812,"ble_legacy":0,"ble_lr":0},
- "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344}
+ "raw":{"wifi_mgmt":52310,"ble_adv":9120},"heap":182344,"fw":"0.1.3","chip":"esp32s3","board":"generic"}
 ```
+
+`fw`, `chip` i `board` (od 0.1.3) powtarzają tożsamość z `hello`, więc bridge,
+który przegapił `hello`, i tak pozna wersję sniffera w ciągu 10 s.
 
 `rx` liczy zdekodowane ramki Remote ID dla każdego transportu. `raw` liczy wszystko,
 co radio zobaczyło (ramki zarządzające Wi-Fi, pełne raporty rozgłoszeń BLE), Remote ID
