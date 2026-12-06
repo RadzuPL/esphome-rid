@@ -1,3 +1,0 @@
-# Classic ESP32 has no BLE 5: legacy advertising only, no Long Range.
-CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=n
-CONFIG_BT_NIMBLE_EXT_ADV=n

@@ -5,10 +5,6 @@ sniffer/sdkconfig.old
 sniffer/managed_components/
 sniffer/dependencies.lock
 sniffer/*.bin
-tools/rid-test-beacon/build/
-tools/rid-test-beacon/sdkconfig
-tools/rid-test-beacon/sdkconfig.old
-tools/rid-test-beacon/*.bin
 
 # ESPHome
 example/.esphome/

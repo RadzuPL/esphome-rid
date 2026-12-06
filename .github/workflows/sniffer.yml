@@ -94,36 +94,9 @@ jobs:
           path: sniffer/esphome-rid-sniffer-${{ matrix.image }}.bin
           if-no-files-found: error
 
-  test-beacon:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [esp32, esp32s3, esp32c3, esp32c6]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Build
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v5.5
-          target: ${{ matrix.target }}
-          path: tools/rid-test-beacon
-          command: >-
-            idf.py build &&
-            cd build &&
-            python -m esptool --chip ${{ matrix.target }} merge_bin
-            -o ../rid-test-beacon-${{ matrix.target }}.bin @flash_args
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rid-test-beacon-${{ matrix.target }}
-          path: tools/rid-test-beacon/rid-test-beacon-${{ matrix.target }}.bin
-          if-no-files-found: error
-
   release:
     if: needs.version.outputs.release == 'true'
-    needs: [version, host-tests, build, test-beacon]
+    needs: [version, host-tests, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -139,7 +112,7 @@ jobs:
         run: |
           cd dist
           for f in *.bin; do mv "$f" "${f%.bin}-${TAG}.bin"; done
-      - name: Manifest (sniffer images only)
+      - name: Manifest
         run: python3 tools/make_manifest.py "$TAG" dist/manifest.json dist/esphome-rid-sniffer-*.bin
       - name: Release notes
         run: |
@@ -157,5 +130,4 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/esphome-rid-sniffer-*.bin
-            dist/rid-test-beacon-*.bin
             dist/manifest.json

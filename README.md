@@ -54,8 +54,7 @@ wiring and antenna advice are in [docs/hardware.md](docs/hardware.md); the pin-t
 | `example/` | Example ESPHome configs (`esphome-rid-esp32.yaml`, `esphome-rid-s3.yaml`) |
 | `docs/hardware.md` | Board choice, wiring and antennas |
 | `docs/protocol.md` | UART protocol and release manifest |
-| `docs/testing.md` | Bench test with a fake drone and a phone app |
-| `tools/rid-test-beacon/` | Fake drone transmitter for bench tests (any ESP32) |
+| `docs/testing.md` | Bench test with a Remote ID source and a phone app |
 | `tools/rid_monitor.py` | Readable view of the sniffer's UART output |
 | `tools/make_manifest.py` | Release helper |
 
@@ -132,7 +131,7 @@ idf.py build flash
 # idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.xiao_esp32c6" set-target esp32c6 build flash
 ```
 
-ESP-IDF 5.5 is used in CI. To test without a drone, see
+ESP-IDF 5.5 is used in CI. Bench test: see
 [docs/testing.md](docs/testing.md).
 
 ## Releases
@@ -140,16 +139,15 @@ ESP-IDF 5.5 is used in CI. To test without a drone, see
 Releases are automatic. The version lives in `sniffer/version.txt`. When a
 change to it is merged into `main`, CI builds merged images for every target,
 creates the tag `vX.Y.Z` and publishes a
-GitHub release with `esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, the test beacon
-images `rid-test-beacon-<chip>-v<version>.bin`, `manifest.json` (version, size, SHA-256) and
+GitHub release with `esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, `manifest.json` (version, size, SHA-256) and
 notes on which file goes on which board. Download:
 [latest release](https://github.com/RadzuPL/esphome-rid/releases/latest). The bridge reads `releases/latest/download/manifest.json`.
 
 ## Legal
 
-Receiving Remote ID broadcasts is passive. The test beacon in `tools/` is for
-short, low-power bench tests only; check local regulations before transmitting
-anything.
+Receiving Remote ID broadcasts is passive: this project does not transmit
+anything. If you test with a Remote ID transmitter, check local regulations
+first.
 
 ## License
 
@@ -214,8 +212,7 @@ Szczegóły, połączenia i porady antenowe są w
 | `example/` | Przykładowe konfiguracje ESPHome (`esphome-rid-esp32.yaml`, `esphome-rid-s3.yaml`) |
 | `docs/hardware.md` | Dobór płytek, połączenia i anteny |
 | `docs/protocol.md` | Protokół UART i manifest release'ów |
-| `docs/testing.md` | Test na biurku z fałszywym dronem i aplikacją na telefon |
-| `tools/rid-test-beacon/` | Nadajnik fałszywego drona do testów (dowolne ESP32) |
+| `docs/testing.md` | Test na biurku ze źródłem Remote ID i aplikacją na telefon |
 | `tools/rid_monitor.py` | Czytelny podgląd wyjścia UART sniffera |
 | `tools/make_manifest.py` | Pomocnik do release'ów |
 
@@ -251,7 +248,7 @@ idf.py build flash
 # idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.xiao_esp32c6" set-target esp32c6 build flash
 ```
 
-CI używa ESP-IDF 5.5. Test bez drona opisuje
+CI używa ESP-IDF 5.5. Test na biurku opisuje
 [docs/testing.md](docs/testing.md#wersja-polska).
 
 ### Release'y
@@ -259,16 +256,14 @@ CI używa ESP-IDF 5.5. Test bez drona opisuje
 Release'y robią się same. Wersja jest w pliku `sniffer/version.txt`. Gdy zmiana
 tego pliku trafi do `main`, CI buduje scalone obrazy dla każdego targetu,
 tworzy tag `vX.Y.Z` i publikuje
-release na GitHubie z plikami `esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, obrazami
-nadajnika testowego `rid-test-beacon-<chip>-v<version>.bin`, plikiem `manifest.json` i opisem,
+release na GitHubie z plikami `esphome-rid-sniffer-<chip>[-<board>]-v<version>.bin`, plikiem `manifest.json` i opisem,
 który plik idzie na którą płytkę ([najnowszy release](https://github.com/RadzuPL/esphome-rid/releases/latest)).
 Manifest zawiera wersję, rozmiar i SHA-256. Bridge czyta `releases/latest/download/manifest.json`.
 
 ### Kwestie prawne
 
-Odbiór rozgłoszeń Remote ID jest pasywny. Nadajnik testowy z `tools/` służy
-wyłącznie do krótkich testów na biurku przy małej mocy; zanim cokolwiek
-nadasz, sprawdź lokalne przepisy.
+Odbiór rozgłoszeń Remote ID jest pasywny: ten projekt niczego nie nadaje.
+Jeśli testujesz z nadajnikiem Remote ID, najpierw sprawdź lokalne przepisy.
 
 ### Licencja
 
